@@ -352,7 +352,8 @@ internal sealed partial class LauncherViewModel
 
     private static string GetLauncherAssetPath(params string[] segments)
     {
-        return Path.GetFullPath(Path.Combine([LauncherRootDirectory, .. segments]));
+        // The asset locator has already expanded the root, including any Windows short names.
+        return Path.Combine([LauncherRootDirectory, .. segments]);
     }
 
     private static Bitmap? LoadCachedBitmapFromPath(string? filePath)
@@ -362,15 +363,22 @@ internal sealed partial class LauncherViewModel
             return null;
         }
 
-        var normalizedPath = Path.GetFullPath(filePath);
         lock (LauncherBitmapCacheLock)
         {
-            if (LauncherBitmapCache.TryGetValue(normalizedPath, out var bitmap))
+            if (LauncherBitmapCache.TryGetValue(filePath, out var bitmap))
             {
                 return bitmap;
             }
 
+            var normalizedPath = Path.GetFullPath(filePath);
+            if (LauncherBitmapCache.TryGetValue(normalizedPath, out bitmap))
+            {
+                LauncherBitmapCache[filePath] = bitmap;
+                return bitmap;
+            }
+
             bitmap = File.Exists(normalizedPath) ? new Bitmap(normalizedPath) : null;
+            LauncherBitmapCache[filePath] = bitmap;
             LauncherBitmapCache[normalizedPath] = bitmap;
             return bitmap;
         }

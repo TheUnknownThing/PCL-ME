@@ -12,9 +12,9 @@ internal static class FrontendLauncherAssetLocator
         "Assets",
         "LauncherAssets"));
 
-    private static readonly string PackagedRootDirectory = Path.Combine(
+    private static readonly string PackagedRootDirectory = Path.GetFullPath(Path.Combine(
         AppContext.BaseDirectory,
-        "LauncherAssets");
+        "LauncherAssets"));
 
     public static string RootDirectory => Directory.Exists(PackagedRootDirectory)
         ? PackagedRootDirectory
