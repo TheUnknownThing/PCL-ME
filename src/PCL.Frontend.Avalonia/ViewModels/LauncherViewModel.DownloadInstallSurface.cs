@@ -199,7 +199,7 @@ internal sealed partial class LauncherViewModel
 
         if (_downloadInstallMinecraftCatalogLoaded && !forceReload)
         {
-            ApplyDownloadInstallMinecraftCatalogSections();
+            // Revisiting the page must not rebuild unchanged choices or reset their expansion state.
             return;
         }
 
@@ -320,10 +320,9 @@ internal sealed partial class LauncherViewModel
                 continue;
             }
 
-            var sectionChoices = choices.Select(choice => CreateDownloadInstallMinecraftChoice(choice)).ToArray();
             result.Add(new DownloadInstallMinecraftSectionViewModel(
-                $"{GetLocalizedGroupTitle(groupTitle)} ({sectionChoices.Length})",
-                sectionChoices,
+                $"{GetLocalizedGroupTitle(groupTitle)} ({choices.Length})",
+                () => choices.Select(choice => CreateDownloadInstallMinecraftChoice(choice)).ToArray(),
                 isExpanded: false,
                 canCollapse: true,
                 toggleCommand: new ActionCommand(() => ToggleDownloadInstallMinecraftSection(GetLocalizedGroupTitle(groupTitle)))));

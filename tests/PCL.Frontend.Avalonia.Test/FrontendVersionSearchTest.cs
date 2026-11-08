@@ -53,8 +53,75 @@ public sealed class FrontendVersionSearchTest
 
             launcher.DownloadInstallMinecraftSearchQuery = string.Empty;
             Assert.IsTrue(launcher.DownloadInstallMinecraftSections.Count > 1);
-            Assert.IsTrue(launcher.DownloadInstallMinecraftSections.SelectMany(section => section.Choices).Any(choice => choice.Title == "b1.8.1"));
+            var legacy = launcher.DownloadInstallMinecraftSections.Single(section => section.Title.StartsWith("Legacy (", StringComparison.Ordinal));
+            legacy.IsExpanded = true;
+            Assert.AreEqual("b1.8.1", legacy.Choices.Single().Title);
             Assert.AreSame(selection, GetField(launcher, "_downloadInstallMinecraftChoice"));
+        });
+    }
+
+    [TestMethod]
+    public async Task AutomaticCatalog_RevisitingLoadedDataPreservesSectionsAndExpansion()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(LauncherViewModel).GetField("_downloadInstallMinecraftCatalogLoaded", flags)!.SetValue(launcher, true);
+            typeof(LauncherViewModel).GetField("_isDownloadInstallMinecraftCatalogLoading", flags)!.SetValue(launcher, false);
+            typeof(LauncherViewModel).GetField("_downloadInstallMinecraftCatalogChoices", flags)!.SetValue(launcher,
+                new[] { CreateChoice("1.21", "release"), CreateChoice("24w14a", "preview") });
+            launcher.DownloadInstallMinecraftSearchQuery = "1.21";
+            var originalSection = launcher.DownloadInstallMinecraftSections.Single();
+            var originalChoice = originalSection.Choices.Single();
+            originalSection.IsExpanded = false;
+
+            typeof(LauncherViewModel).GetMethod("EnsureDownloadInstallMinecraftCatalogLoaded", flags)!
+                .Invoke(launcher, [false]);
+
+            Assert.AreSame(originalSection, launcher.DownloadInstallMinecraftSections.Single());
+            Assert.AreSame(originalChoice, launcher.DownloadInstallMinecraftSections.Single().Choices.Single());
+            Assert.IsFalse(originalSection.IsExpanded);
+        });
+    }
+
+    [TestMethod]
+    public async Task AutomaticCatalog_BuildsCollapsedGroupsOnExpansionAndCachesThem()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var version = typeof(LauncherViewModel).GetField("_downloadInstallMinecraftCatalogVersion", flags)!;
+            version.SetValue(launcher, (int)version.GetValue(launcher)! + 1);
+            typeof(LauncherViewModel).GetField("_downloadInstallMinecraftCatalogLoaded", flags)!.SetValue(launcher, true);
+            typeof(LauncherViewModel).GetField("_isDownloadInstallMinecraftCatalogLoading", flags)!.SetValue(launcher, false);
+            var choices = Enumerable.Range(0, 400).Select(index => CreateChoice($"1.{index}", "release"))
+                .Append(CreateChoice("24w14a", "preview")).ToArray();
+            typeof(LauncherViewModel).GetField("_downloadInstallMinecraftCatalogChoices", flags)!.SetValue(launcher, choices);
+            launcher.DownloadInstallMinecraftSearchQuery = "matched";
+
+            // Replacing synthetic catalog data still requires the normal collection refresh.
+            launcher.DownloadInstallMinecraftSearchQuery = string.Empty;
+            var release = launcher.DownloadInstallMinecraftSections.Single(section => section.Title.StartsWith("Release (", StringComparison.Ordinal));
+            var preview = launcher.DownloadInstallMinecraftSections.Single(section => section.Title.StartsWith("Preview (", StringComparison.Ordinal));
+            Assert.AreEqual("Release (400)", release.Title);
+            Assert.AreEqual(0, release.Choices.Count);
+            Assert.AreEqual(0, preview.Choices.Count);
+            Assert.AreEqual(1, launcher.DownloadInstallMinecraftSections.Sum(section => section.Choices.Count),
+                "Only the visible latest-version entry needs a view model before a group is expanded.");
+
+            release.HeaderCommand!.Execute(null);
+            Assert.IsTrue(release.IsExpanded);
+            Assert.AreEqual(400, release.Choices.Count);
+            var materialized = release.Choices;
+            Assert.AreEqual(0, preview.Choices.Count);
+            release.HeaderCommand.Execute(null);
+            release.HeaderCommand.Execute(null);
+
+            Assert.AreSame(materialized, release.Choices, "Repeated expansion must reuse its materialized list.");
         });
     }
 

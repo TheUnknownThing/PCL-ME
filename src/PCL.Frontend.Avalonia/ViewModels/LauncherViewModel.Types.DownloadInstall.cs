@@ -13,24 +13,59 @@ using PCL.Frontend.Avalonia.Desktop.Controls;
 using PCL.UI.Icons;
 
 namespace PCL.Frontend.Avalonia.ViewModels;
-internal sealed class DownloadInstallMinecraftSectionViewModel(
-    string title,
-    IReadOnlyList<DownloadInstallMinecraftChoiceViewModel> choices,
-    bool isExpanded,
-    bool canCollapse,
-    ActionCommand toggleCommand) : ViewModelBase
+internal sealed class DownloadInstallMinecraftSectionViewModel : ViewModelBase
 {
-    private bool _isExpanded = isExpanded;
+    private Func<IReadOnlyList<DownloadInstallMinecraftChoiceViewModel>>? _choicesFactory;
+    private bool _isExpanded;
 
-    public string Title { get; } = title;
+    public DownloadInstallMinecraftSectionViewModel(
+        string title,
+        IReadOnlyList<DownloadInstallMinecraftChoiceViewModel> choices,
+        bool isExpanded,
+        bool canCollapse,
+        ActionCommand toggleCommand)
+        : this(title, () => choices, isExpanded, canCollapse, toggleCommand)
+    {
+    }
 
-    public IReadOnlyList<DownloadInstallMinecraftChoiceViewModel> Choices { get; } = choices;
+    public DownloadInstallMinecraftSectionViewModel(
+        string title,
+        Func<IReadOnlyList<DownloadInstallMinecraftChoiceViewModel>> choicesFactory,
+        bool isExpanded,
+        bool canCollapse,
+        ActionCommand toggleCommand)
+    {
+        Title = title;
+        CanCollapse = canCollapse;
+        ToggleCommand = toggleCommand;
+        _isExpanded = isExpanded;
+        if (isExpanded)
+        {
+            Choices = choicesFactory();
+        }
+        else
+        {
+            _choicesFactory = choicesFactory;
+        }
+    }
+
+    public string Title { get; }
+
+    public IReadOnlyList<DownloadInstallMinecraftChoiceViewModel> Choices { get; private set; } = [];
 
     public bool IsExpanded
     {
         get => _isExpanded;
         set
         {
+            if (value && _choicesFactory is { } factory)
+            {
+                // Materialize once, not from the Choices getter: bindings also read it for collapsed cards.
+                Choices = factory();
+                _choicesFactory = null;
+                RaisePropertyChanged(nameof(Choices));
+            }
+
             if (SetProperty(ref _isExpanded, value))
             {
                 RaisePropertyChanged(nameof(ChevronAngle));
@@ -38,11 +73,11 @@ internal sealed class DownloadInstallMinecraftSectionViewModel(
         }
     }
 
-    public bool CanCollapse { get; } = canCollapse;
+    public bool CanCollapse { get; }
 
     public double ChevronAngle => IsExpanded ? 180 : 0;
 
-    public ActionCommand ToggleCommand { get; } = toggleCommand;
+    public ActionCommand ToggleCommand { get; }
 
     public ActionCommand? HeaderCommand => CanCollapse ? ToggleCommand : null;
 }

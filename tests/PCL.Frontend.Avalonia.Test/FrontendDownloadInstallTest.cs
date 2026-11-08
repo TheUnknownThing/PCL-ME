@@ -29,7 +29,10 @@ public sealed class FrontendDownloadInstallTest
         {
             using var fixture = new CatalogFixture();
             await Advance(400);
+            Assert.AreEqual(0, fixture.Materializations, "Collapsed card bindings must not build the list.");
             fixture.Section.IsExpanded = true;
+            Assert.AreEqual(1, fixture.Materializations);
+            var materialized = fixture.Section.Choices;
             await Advance(600);
             var expanded = fixture.View.FindControl<PclCard>("MinecraftCatalogExpandedHost")!;
             var scroll = fixture.View.FindControl<ScrollViewer>("MinecraftCatalogExpandedScroll")!;
@@ -55,6 +58,9 @@ public sealed class FrontendDownloadInstallTest
             Assert.IsTrue(frames > 0, "The test must inspect the exit animation, not only its final frame.");
             Assert.IsFalse(expanded.IsVisible);
             Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
+            fixture.Section.IsExpanded = true;
+            Assert.AreEqual(1, fixture.Materializations, "Reopening a group must reuse its choices.");
+            Assert.AreSame(materialized, fixture.Section.Choices);
         });
     }
 
@@ -132,6 +138,8 @@ public sealed class FrontendDownloadInstallTest
 
         public DownloadInstallMinecraftSectionViewModel Section { get; }
 
+        public int Materializations { get; private set; }
+
         public CatalogFixture()
         {
             var paths = new FrontendRuntimePaths(_root, _root + "/temp", _root + "/data", _root + "/shared",
@@ -150,7 +158,11 @@ public sealed class FrontendDownloadInstallTest
                 $"Version {index}", "Release", null, new ActionCommand(() => { }))).ToArray();
             launcher.DownloadInstallMinecraftSections.Add(new DownloadInstallMinecraftSectionViewModel(
                 "Latest", choices[..1], true, false, new ActionCommand(() => { })));
-            Section = new DownloadInstallMinecraftSectionViewModel("Release", choices, false, true,
+            Section = new DownloadInstallMinecraftSectionViewModel("Release", () =>
+            {
+                Materializations++;
+                return choices;
+            }, false, true,
                 new ActionCommand(() => Section!.IsExpanded = !Section.IsExpanded));
             launcher.DownloadInstallMinecraftSections.Add(Section);
             MotionDurations.ApplyRuntimePreferences(9);
