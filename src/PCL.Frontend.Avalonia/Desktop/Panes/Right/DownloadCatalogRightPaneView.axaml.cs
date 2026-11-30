@@ -1,32 +1,64 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using PCL.UI.Animation;
+using PCL.Frontend.Avalonia.Desktop.Controls;
 using PCL.Frontend.Avalonia.ViewModels;
 
 namespace PCL.Frontend.Avalonia.Desktop.Panes.Right;
 
 internal sealed partial class DownloadCatalogRightPaneView : UserControl
 {
+    private readonly ScrollViewer _catalogScrollViewer;
+    private readonly Grid _catalogPageGrid;
     private readonly StackPanel _contentHost;
     private readonly PCL.UI.Controls.PclCard _loadingCard;
+    private readonly ItemsControl _sectionListHost;
+    private readonly PCL.UI.Controls.PclCard _sectionExpandedHost;
+    private readonly ItemsControl _sectionExpandedList;
+    private readonly PclLoading _sectionExpandedLoading;
+    private readonly ScrollViewer _sectionExpandedScroll;
     private LauncherViewModel? _observedLauncher;
     private int _visualStateVersion;
+    private DownloadCatalogSectionViewModel? _expandedSection;
+    private readonly HashSet<DownloadCatalogSectionViewModel> _observedSections = new();
+    private bool _fillModeSyncScheduled;
 
     public DownloadCatalogRightPaneView()
     {
         InitializeComponent();
+        _catalogScrollViewer = this.FindControl<ScrollViewer>("CatalogScrollViewer")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the scroll viewer.");
+        _catalogPageGrid = this.FindControl<Grid>("CatalogPageGrid")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the page grid.");
         _contentHost = this.FindControl<StackPanel>("ContentHost")
             ?? throw new InvalidOperationException("The download catalog page did not contain the content host.");
         _loadingCard = this.FindControl<PCL.UI.Controls.PclCard>("LoadingCard")
             ?? throw new InvalidOperationException("The download catalog page did not contain the loading card.");
+        _sectionListHost = this.FindControl<ItemsControl>("SectionListHost")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the section list.");
+        _sectionExpandedHost = this.FindControl<PCL.UI.Controls.PclCard>("SectionExpandedHost")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section host.");
+        _sectionExpandedList = this.FindControl<ItemsControl>("SectionExpandedList")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section list.");
+        _sectionExpandedLoading = this.FindControl<PclLoading>("SectionExpandedLoading")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section loading indicator.");
+        _sectionExpandedScroll = this.FindControl<ScrollViewer>("SectionExpandedScroll")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section scroll.");
         DataContextChanged += OnDataContextChanged;
+        SizeChanged += OnSizeChanged;
         DetachedFromVisualTree += (_, _) =>
         {
             ObserveLauncher(null);
             _visualStateVersion++;
         };
         ConfigureSurfaceMotion();
+        ConfigureSectionMotion();
         ScheduleVisualStateSync();
     }
 
@@ -46,13 +78,27 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         if (_observedLauncher is not null)
         {
             _observedLauncher.PropertyChanged -= OnLauncherPropertyChanged;
+            _observedLauncher.DownloadCatalogSections.CollectionChanged -= OnSectionsCollectionChanged;
         }
 
         _observedLauncher = shell;
         if (_observedLauncher is not null)
         {
             _observedLauncher.PropertyChanged += OnLauncherPropertyChanged;
+            _observedLauncher.DownloadCatalogSections.CollectionChanged += OnSectionsCollectionChanged;
         }
+
+        UnobserveAllSections();
+        if (_observedLauncher is not null)
+        {
+            foreach (var section in _observedLauncher.DownloadCatalogSections)
+            {
+                ObserveSection(section);
+            }
+        }
+
+        ScheduleFillModeSync();
+        ScheduleVisualStateSync();
     }
 
     private void OnLauncherPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -67,10 +113,165 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         ScheduleVisualStateSync();
     }
 
-    private void ConfigureSurfaceMotion()
+    private void OnSectionsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        ConfigureAnimatedSurface(_contentHost, enterOffsetY: -8, exitOffsetY: -8, staggerChildren: true, delayMilliseconds: 32);
-        ConfigureAnimatedSurface(_loadingCard, enterOffsetY: 10, exitOffsetY: 8);
+        // A Reset (ReplaceItems / Clear) reports OldItems == null, so drop the
+        // subscriptions we already hold before observing the replacement sections.
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+        {
+            UnobserveAllSections();
+            _expandedSection = null;
+        }
+        else
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (var item in e.OldItems)
+                {
+                    if (item is DownloadCatalogSectionViewModel section)
+                    {
+                        UnobserveSection(section);
+                    }
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    if (item is DownloadCatalogSectionViewModel section)
+                    {
+                        ObserveSection(section);
+                    }
+                }
+            }
+        }
+
+        ScheduleVisualStateSync();
+        ScheduleFillModeSync();
+    }
+
+    private void ObserveSection(DownloadCatalogSectionViewModel section)
+    {
+        if (!_observedSections.Add(section))
+        {
+            return;
+        }
+
+        section.PropertyChanged += OnSectionPropertyChanged;
+    }
+
+    private void UnobserveSection(DownloadCatalogSectionViewModel section)
+    {
+        if (!_observedSections.Remove(section))
+        {
+            return;
+        }
+
+        section.PropertyChanged -= OnSectionPropertyChanged;
+    }
+
+    private void UnobserveAllSections()
+    {
+        foreach (var section in _observedSections.ToArray())
+        {
+            UnobserveSection(section);
+        }
+    }
+
+    private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DownloadCatalogSectionViewModel.IsExpanded))
+        {
+            // Expanding/collapsing a group switches between the section list and the
+            // full-page expanded view, and toggles the outer page scroll, exactly like
+            // the Minecraft version groups on the Auto Install page.
+            ScheduleVisualStateSync();
+            ScheduleFillModeSync();
+        }
+    }
+
+    private void ScheduleFillModeSync()
+    {
+        if (_fillModeSyncScheduled)
+        {
+            return;
+        }
+
+        _fillModeSyncScheduled = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _fillModeSyncScheduled = false;
+            SyncFillMode();
+        }, DispatcherPriority.Background);
+    }
+
+    private void SyncFillMode()
+    {
+        // Row 0 is the pinned search box, row 1 the overview card, row 2 the section
+        // list, and row 3 the page loading card, all always Auto. Row 4 is the * / Auto
+        // content row that hosts the full-page expanded section. Only the expanded
+        // section puts the page into fill mode (outer scroll off). The expanded host
+        // is only treated as the fill-mode owner while it is genuinely shown (not
+        // mid-collapse), mirroring the Minecraft catalog's stage guard.
+        var expandedShown = _sectionExpandedHost.IsVisible && !Motion.IsAnimating(_sectionExpandedHost);
+        var fillMode = ResolveExpandedSection() is not null || expandedShown;
+        var desiredScroll = fillMode ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        var desiredRow = fillMode ? GridLength.Star : GridLength.Auto;
+        var wasFillMode = _catalogScrollViewer.VerticalScrollBarVisibility == ScrollBarVisibility.Disabled;
+
+        if (_catalogScrollViewer.VerticalScrollBarVisibility != desiredScroll)
+        {
+            _catalogScrollViewer.VerticalScrollBarVisibility = desiredScroll;
+        }
+
+        if (_catalogPageGrid.RowDefinitions[4].Height != desiredRow)
+        {
+            _catalogPageGrid.RowDefinitions[4].Height = desiredRow;
+        }
+
+        if (fillMode)
+        {
+            SyncExpandedListBound();
+        }
+
+        // Returning to the scrollable list restores the user's position at the top.
+        if (wasFillMode && !fillMode)
+        {
+            _catalogScrollViewer.ScrollToHome();
+        }
+    }
+
+    private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (ResolveExpandedSection() is not null || _sectionExpandedHost.IsVisible)
+        {
+            SyncExpandedListBound();
+        }
+    }
+
+    // The expanded card is not a ContentFill card, so its content row is Auto and the
+    // inner scroll sizes to its (unbounded) content, overflowing the * row without
+    // scrolling. Bound the scroll to the height available in the row: a short list keeps
+    // the card compact (the bound is never reached), while a long list stays within the
+    // row and scrolls internally.
+    private void SyncExpandedListBound()
+    {
+        var rowHeight = _catalogPageGrid.RowDefinitions[4].ActualHeight;
+        if (rowHeight <= 0)
+        {
+            return;
+        }
+
+        // The card occupies the row directly; its total height is header (40) +
+        // content padding (top 40 + bottom 12) + the list. The list is therefore
+        // limited to the row minus that fixed chrome.
+        const double chromeHeight = 40d + 40d + 12d;
+        var bound = Math.Max(120d, rowHeight - chromeHeight);
+        if (Math.Abs(_sectionExpandedScroll.MaxHeight - bound) > .5)
+        {
+            _sectionExpandedScroll.MaxHeight = bound;
+        }
     }
 
     private void ScheduleVisualStateSync()
@@ -88,42 +289,160 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             return;
         }
 
+        // One coherent flow manages the loading card, the section list, and the
+        // full-page expanded section, exactly like the Minecraft version catalog.
+        // The section list (not the whole content stack) is the drill-in swap target,
+        // so the intro card and search-empty text stay put while a group expands.
         var showLoading = _observedLauncher?.ShowDownloadCatalogLoadingCard == true;
         var showContent = _observedLauncher?.ShowDownloadCatalogContent == true;
+        var expandedSection = showContent ? ResolveExpandedSection() : null;
 
         if (VisualRoot is null)
         {
             _loadingCard.IsVisible = showLoading;
-            _contentHost.IsVisible = showContent;
+            _contentHost.IsVisible = showContent && expandedSection is null;
+            _sectionListHost.IsVisible = showContent && expandedSection is null;
+            _sectionExpandedHost.IsVisible = showContent && expandedSection is not null;
+            if (expandedSection is not null)
+            {
+                ApplyExpandedSection(expandedSection);
+            }
+
+            SyncFillMode();
             return;
         }
 
         if (showLoading)
         {
+            // Loading owns the whole page: hide the overview card, section list, and
+            // expanded host, then reveal the loading card, which sits in the * content row.
+            await HideAnimatedAsync(_sectionExpandedHost, version);
             await HideAnimatedAsync(_contentHost, version);
+            await HideAnimatedAsync(_sectionListHost, version);
+            SyncFillMode();
             await ShowAnimatedAsync(_loadingCard, version);
             return;
         }
 
         await HideAnimatedAsync(_loadingCard, version);
+
         if (showContent)
         {
-            await ShowAnimatedAsync(_contentHost, version);
+            if (expandedSection is not null)
+            {
+                // Drill-in: show ONLY the full-page expanded host. Hide the overview card
+                // and the compact section list so the expanded view is purely the version
+                // list, matching the Minecraft catalog (which has no overview card).
+                ApplyExpandedSection(expandedSection);
+                SyncFillMode();
+                await HideAnimatedAsync(_contentHost, version);
+                await HideAnimatedAsync(_sectionListHost, version);
+                await ShowAnimatedAsync(_sectionExpandedHost, version);
+            }
+            else
+            {
+                // Collapsed: restore the overview card and section list, drop the page out
+                // of fill mode, and hide the expanded host.
+                SyncFillMode();
+                await HideAnimatedAsync(_sectionExpandedHost, version);
+                await ShowAnimatedAsync(_contentHost, version);
+                await ShowAnimatedAsync(_sectionListHost, version);
+            }
         }
         else
         {
+            await HideAnimatedAsync(_sectionExpandedHost, version);
             await HideAnimatedAsync(_contentHost, version);
+            SyncFillMode();
+        }
+    }
+
+    private DownloadCatalogSectionViewModel? ResolveExpandedSection()
+    {
+        var sections = _observedLauncher?.DownloadCatalogSections;
+        if (sections is null)
+        {
+            return null;
+        }
+
+        // Only collapsible loader version lists (Forge, OptiFine, NeoForge, ...) drill in.
+        // The non-collapsible intro card and search-filtered groups are never a target.
+        return sections.FirstOrDefault(section => section.CanCollapse && section.IsExpanded);
+    }
+
+    private void ApplyExpandedSection(DownloadCatalogSectionViewModel section)
+    {
+        if (ReferenceEquals(_expandedSection, section))
+        {
+            return;
+        }
+
+        DetachExpandedSectionLoading();
+        _expandedSection = section;
+        _sectionExpandedHost.Header = section.Title;
+        _sectionExpandedHost.ShowChevron = section.CanCollapse;
+        _sectionExpandedHost.HeaderCommand = section.HeaderCommand;
+        // The expanded host's list is populated directly from the section view model,
+        // mirroring the Minecraft catalog's expanded host.
+        _sectionExpandedList.ItemsSource = section.Items;
+        // The loading indicator inside the card's content presenter does not pick up the
+        // section's IsLoading XAML binding reliably, so drive it directly from the view
+        // model to guarantee it appears while the section fetches and disappears when done.
+        section.PropertyChanged += OnExpandedSectionLoadingChanged;
+        _sectionExpandedLoading.Text = section.LoadingText;
+        _sectionExpandedLoading.IsVisible = section.IsLoading;
+    }
+
+    private void DetachExpandedSectionLoading()
+    {
+        if (_expandedSection is not null)
+        {
+            _expandedSection.PropertyChanged -= OnExpandedSectionLoadingChanged;
+        }
+
+        _sectionExpandedLoading.IsVisible = false;
+    }
+
+    private void OnExpandedSectionLoadingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DownloadCatalogSectionViewModel.IsLoading))
+        {
+            _sectionExpandedLoading.IsVisible = _expandedSection?.IsLoading == true;
         }
     }
 
     private Task ShowAnimatedAsync(Control control, int version)
     {
-        return Motion.ShowAsync(control, () => version == _visualStateVersion);
+        return Motion.ShowAsync(control, () => IsAnimationCurrent(version));
     }
 
     private Task HideAnimatedAsync(Control control, int version)
     {
-        return Motion.HideAsync(control, () => version == _visualStateVersion);
+        return Motion.HideAsync(control, () => IsAnimationCurrent(version));
+    }
+
+    private bool IsAnimationCurrent(int version)
+    {
+        // Read the live counter after every await; a captured counter cannot
+        // prevent an older transition from hiding a newer view.
+        return version == _visualStateVersion;
+    }
+
+    private void ConfigureSurfaceMotion()
+    {
+        ConfigureAnimatedSurface(_contentHost, enterOffsetY: -8, exitOffsetY: -8, staggerChildren: true, delayMilliseconds: 32);
+        ConfigureAnimatedSurface(_loadingCard, enterOffsetY: 10, exitOffsetY: 8);
+    }
+
+    private void ConfigureSectionMotion()
+    {
+        // The section list and the full-page expanded host swap inside the content
+        // stack when a group drills in. Use non-stagger transitions on each so the
+        // swap does not re-stagger the list's children on every toggle.
+        ConfigureAnimatedSurface(_sectionListHost, enterOffsetY: 0, exitOffsetY: 0);
+        ConfigureAnimatedSurface(_sectionExpandedHost, enterOffsetY: -10, exitOffsetY: -10, overshootTranslation: true);
+        Motion.SetStaggerChildren(_sectionExpandedList, true);
+        Motion.SetStaggerStep(_sectionExpandedList, 24);
     }
 
     private static void ConfigureAnimatedSurface(
@@ -131,14 +450,15 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         double enterOffsetY,
         double exitOffsetY,
         bool staggerChildren = false,
-        int delayMilliseconds = 0)
+        int delayMilliseconds = 0,
+        bool overshootTranslation = false)
     {
         Motion.SetInitialOpacity(control, 0);
         Motion.SetOffsetX(control, 0);
         Motion.SetOffsetY(control, enterOffsetY);
         Motion.SetExitOffsetX(control, 0);
         Motion.SetExitOffsetY(control, exitOffsetY);
-        Motion.SetOvershootTranslation(control, true);
+        Motion.SetOvershootTranslation(control, overshootTranslation);
         Motion.SetStaggerChildren(control, staggerChildren);
         Motion.SetStaggerStep(control, 38);
         Motion.SetDelay(control, delayMilliseconds);

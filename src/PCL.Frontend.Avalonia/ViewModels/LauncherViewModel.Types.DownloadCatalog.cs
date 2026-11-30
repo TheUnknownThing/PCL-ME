@@ -81,6 +81,11 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
     public bool CanCollapse => IsCollapsible && (_searchQuery.Length == 0 || !_hasLoaded);
 
+    // Toggling a collapsible group is owned by the view model so the full-page
+    // expanded host (DownloadCatalogRightPaneView) can collapse it back with the
+    // same command the in-place group card uses, matching the Minecraft catalog.
+    public ActionCommand? HeaderCommand => IsCollapsible ? new ActionCommand(() => IsExpanded = !IsExpanded) : null;
+
     public bool IsExpanded
     {
         get => _isExpanded;
