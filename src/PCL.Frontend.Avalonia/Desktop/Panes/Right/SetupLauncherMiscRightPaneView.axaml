@@ -30,6 +30,15 @@
                 FontSize="12"
                 TextWrapping="Wrap"
                 Text="{Binding SetupText.LauncherMisc.DesktopHint}" />
+            <CheckBox
+                Content="{Binding SetupText.LauncherMisc.SingleInstanceLabel}"
+                IsChecked="{Binding EffectiveSingleInstance}"
+                IsEnabled="{Binding CanConfigureSingleInstance}" />
+            <TextBlock
+                Foreground="{DynamicResource ColorBrushEntrySecondaryIdle}"
+                FontSize="12"
+                TextWrapping="Wrap"
+                Text="{Binding SetupText.LauncherMisc.SingleInstanceHint}" />
           </StackPanel>
         </ui:PclCard.CardContent>
       </ui:PclCard>

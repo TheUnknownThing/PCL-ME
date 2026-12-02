@@ -135,7 +135,7 @@ internal sealed class DesktopShellController : IDisposable
     private void UpdateTray()
     {
         if (_disposed) return;
-        var visible = _settings.KeepRunningInTray || _settings.CloseAction == WindowCloseAction.MinimizeToTray || _recovery.Count > 0;
+        var visible = _settings.UsesTrayResidency || _recovery.Count > 0;
         if (!visible) { if (TrayIcon is not null) TrayIcon.IsVisible = false; return; }
         try
         {

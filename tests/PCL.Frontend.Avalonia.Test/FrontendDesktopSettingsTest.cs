@@ -17,11 +17,21 @@ public sealed class FrontendDesktopSettingsTest
         try
         {
             var provider = new YamlFileProvider(Path.Combine(root, "settings.yaml"));
-            Assert.AreEqual(new FrontendDesktopSettings(), FrontendDesktopSettingsService.Read(provider));
+            var defaults = FrontendDesktopSettingsService.Read(provider);
+            Assert.AreEqual(new FrontendDesktopSettings(), defaults);
+            Assert.IsTrue(defaults.UsesTrayResidency);
+            Assert.IsTrue(defaults.EffectiveSingleInstance);
+
             provider.Set(FrontendDesktopSettingsService.KeepRunningInTrayKey, true);
             provider.Set(FrontendDesktopSettingsService.WindowCloseActionKey, "Exit");
+            provider.Set(FrontendDesktopSettingsService.SingleInstanceKey, true);
             provider.Sync();
-            Assert.AreEqual(new FrontendDesktopSettings(true, WindowCloseAction.Exit), FrontendDesktopSettingsService.Read(provider));
+            Assert.AreEqual(new FrontendDesktopSettings(true, WindowCloseAction.Exit, true), FrontendDesktopSettingsService.Read(provider));
+
+            Assert.IsTrue(new FrontendDesktopSettings(KeepRunningInTray: false, CloseAction: WindowCloseAction.MinimizeToTray, SingleInstance: false).EffectiveSingleInstance);
+            Assert.IsTrue(new FrontendDesktopSettings(KeepRunningInTray: true, CloseAction: WindowCloseAction.Exit, SingleInstance: false).EffectiveSingleInstance);
+            Assert.IsFalse(new FrontendDesktopSettings(KeepRunningInTray: false, CloseAction: WindowCloseAction.Exit, SingleInstance: false).EffectiveSingleInstance);
+            Assert.IsTrue(new FrontendDesktopSettings(KeepRunningInTray: false, CloseAction: WindowCloseAction.Exit, SingleInstance: true).EffectiveSingleInstance);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

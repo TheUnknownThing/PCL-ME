@@ -3634,6 +3634,8 @@ desktop:
     close_action: "닫기 버튼을 클릭할 때"
     close_minimize_to_tray: "트레이로 최소화"
     close_exit: "런처 종료"
+    single_instance: "런처 인스턴스를 하나만 허용"
+    single_instance_hint: "트레이 상주가 활성화되어 있으면 중복 아이콘을 방지하기 위해 자동으로 켜집니다. PCL-ME를 다시 실행하면 기존 창을 앞으로 가져옵니다."
 
 extensions:
   open_website: "프로젝트 페이지 열기"

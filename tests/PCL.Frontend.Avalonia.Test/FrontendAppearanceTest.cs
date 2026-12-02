@@ -146,9 +146,33 @@ public sealed class FrontendAppearanceTest
             fixture.Navigate(LauncherFrontendSubpageKey.SetupLauncherMisc);
             var launcher = fixture.Launcher;
             Assert.IsFalse(launcher.KeepRunningInTray);
+            Assert.IsFalse(launcher.CanConfigureSingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
+            launcher.EffectiveSingleInstance = false;
+            Assert.IsFalse(launcher.SingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
+
+            // Turning off tray residency lets the user decide whether to enforce single-instance mode.
+            launcher.SelectedCloseActionIndex = 1; // Exit
+            Assert.IsTrue(launcher.CanConfigureSingleInstance);
+            Assert.IsFalse(launcher.EffectiveSingleInstance);
+            launcher.EffectiveSingleInstance = true;
+            Assert.IsTrue(launcher.SingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
+
+            // Re-enabling tray residency enforces single-instance mode without discarding the saved user preference.
             launcher.KeepRunningInTray = true;
+            Assert.IsFalse(launcher.CanConfigureSingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
+            launcher.KeepRunningInTray = false;
+            Assert.IsTrue(launcher.CanConfigureSingleInstance);
+            Assert.IsTrue(launcher.SingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
+
+            launcher.KeepRunningInTray = true;
+            launcher.SelectedCloseActionIndex = 0; // MinimizeToTray
             fixture.Actions.FlushPendingSettings();
-            var expected = new FrontendDesktopSettings(true, WindowCloseAction.MinimizeToTray);
+            var expected = new FrontendDesktopSettings(true, WindowCloseAction.MinimizeToTray, true);
             Assert.AreEqual(expected, FrontendDesktopSettingsService.Read(new YamlFileProvider(fixture.Paths.LocalConfigPath)));
 
             fixture.Navigate(LauncherFrontendSubpageKey.SetupLaunch);
@@ -161,6 +185,8 @@ public sealed class FrontendAppearanceTest
             launcher.ResetLauncherMiscSettingsCommand.Execute(null);
             Tick();
             Assert.AreEqual(new FrontendDesktopSettings(), launcher.DesktopSettings);
+            Assert.IsFalse(launcher.CanConfigureSingleInstance);
+            Assert.IsTrue(launcher.EffectiveSingleInstance);
         });
     }
 

@@ -3658,6 +3658,8 @@ desktop:
     close_action: "Al pulsar cerrar"
     close_minimize_to_tray: "Minimizar a la bandeja"
     close_exit: "Salir del lanzador"
+    single_instance: "Permitir solo una instancia del lanzador"
+    single_instance_hint: "Se activa automáticamente al mantener el lanzador en la bandeja para evitar iconos duplicados. Al abrir PCL-ME de nuevo se mostrará la ventana existente."
 
 extensions:
   open_website: "Abrir la página del proyecto"

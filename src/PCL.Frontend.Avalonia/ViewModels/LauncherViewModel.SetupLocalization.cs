@@ -290,6 +290,8 @@ internal sealed partial class LauncherViewModel
                     _i18n.T("desktop.settings.close_exit")
                 ],
                 DesktopHint = _i18n.T("desktop.settings.hint"),
+                SingleInstanceLabel = _i18n.T("desktop.settings.single_instance"),
+                SingleInstanceHint = _i18n.T("desktop.settings.single_instance_hint"),
                 SystemCardHeader = _i18n.T("setup.launcher_misc.cards.system.header"),
                 LauncherAnnouncementsLabel = _i18n.T("setup.launcher_misc.fields.announcements"),
                 RealTimeLogLinesLabel = _i18n.T("setup.launcher_misc.fields.realtime_log_lines"),
@@ -574,6 +576,8 @@ internal sealed class SetupLauncherMiscLocalization
     public required string CloseActionLabel { get; init; }
     public required IReadOnlyList<string> CloseActionOptions { get; init; }
     public required string DesktopHint { get; init; }
+    public required string SingleInstanceLabel { get; init; }
+    public required string SingleInstanceHint { get; init; }
     public required string SystemCardHeader { get; init; }
     public required string LauncherAnnouncementsLabel { get; init; }
     public required string RealTimeLogLinesLabel { get; init; }

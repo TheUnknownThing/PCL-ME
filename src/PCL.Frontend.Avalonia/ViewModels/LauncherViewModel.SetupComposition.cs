@@ -62,6 +62,7 @@ internal sealed partial class LauncherViewModel
         "SystemSystemActivity",
         FrontendDesktopSettingsService.KeepRunningInTrayKey,
         FrontendDesktopSettingsService.WindowCloseActionKey,
+        FrontendDesktopSettingsService.SingleInstanceKey,
     ];
 
     private static readonly string[] LauncherMiscSharedResetKeys =
@@ -467,6 +468,9 @@ internal sealed partial class LauncherViewModel
             case nameof(SelectedCloseActionIndex):
                 _launcherActionService.PersistLocalValue(FrontendDesktopSettingsService.WindowCloseActionKey,
                     CloseActionOrder[_selectedWindowCloseActionIndex].ToString());
+                break;
+            case nameof(SingleInstance):
+                _launcherActionService.PersistLocalValue(FrontendDesktopSettingsService.SingleInstanceKey, SingleInstance);
                 break;
             case nameof(SelectedUpdateChannelIndex):
                 _launcherActionService.PersistLocalValue("SystemUpdateChannel", SelectedUpdateChannelIndex);

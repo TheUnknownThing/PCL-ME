@@ -3634,6 +3634,8 @@ desktop:
     close_action: "擊關閉之時"
     close_minimize_to_tray: "藏於托盤"
     close_exit: "退啟動器"
+    single_instance: "惟許單例行啟動器"
+    single_instance_hint: "留於托盤之時自啟，免重疊其標。復啟 PCL-ME 則顯前窗。"
 
 extensions:
   open_website: "啟專案主頁"

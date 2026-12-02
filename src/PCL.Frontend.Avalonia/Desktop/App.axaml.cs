@@ -18,17 +18,20 @@ internal sealed partial class App : Application
     private readonly AvaloniaCommandOptions _options;
     private readonly FrontendRuntimePaths _runtimePaths;
     private readonly FrontendPlatformAdapter _platformAdapter;
+    private DesktopSingleInstanceGuard? _singleInstance;
     private I18nService? _i18nService;
     private LauncherActionService? _launcherActionService;
 
     public App(
         AvaloniaCommandOptions options,
         FrontendRuntimePaths runtimePaths,
-        FrontendPlatformAdapter platformAdapter)
+        FrontendPlatformAdapter platformAdapter,
+        DesktopSingleInstanceGuard? singleInstance = null)
     {
         _options = options;
         _runtimePaths = runtimePaths;
         _platformAdapter = platformAdapter;
+        _singleInstance = singleInstance;
         // Avalonia's macOS backend exports this name as the process/menu-bar title
         // before setup completes; the default would otherwise read "Avalonia Application".
         Name = FrontendApplicationIdentity.DisplayName;

@@ -3644,6 +3644,8 @@ desktop:
     close_action: "點擊關閉按鈕時"
     close_minimize_to_tray: "最小化到系統匣"
     close_exit: "結束啟動器"
+    single_instance: "僅允許執行單一啟動器執行個體"
+    single_instance_hint: "啟用系統匣常駐時會自動開啟，以避免系統匣出現多個重複圖示。再次開啟 PCL-ME 時會喚起現有視窗。"
 
 extensions:
   open_website: "開啟專案首頁"
