@@ -3644,6 +3644,8 @@ desktop:
     close_action: "点击关闭按钮时"
     close_minimize_to_tray: "最小化到托盘"
     close_exit: "退出启动器"
+    single_instance: "仅允许运行单个启动器实例"
+    single_instance_hint: "启用托盘驻留时自动开启，以避免托盘出现多个重复图标。再次打开 PCL-ME 时会唤起已有窗口。"
 
 extensions:
   open_website: "打开项目主页"

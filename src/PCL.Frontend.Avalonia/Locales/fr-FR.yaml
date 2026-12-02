@@ -3634,6 +3634,8 @@ desktop:
     close_action: "Lors du clic sur fermer"
     close_minimize_to_tray: "Réduire dans la zone de notification"
     close_exit: "Quitter le lanceur"
+    single_instance: "N’autoriser qu’une seule instance du lanceur"
+    single_instance_hint: "Activé automatiquement lorsque la résidence dans la zone de notification est active afin d’éviter les icônes en double. Rouvrir PCL-ME affiche la fenêtre existante."
 
 extensions:
   open_website: "Ouvrir la page du projet"

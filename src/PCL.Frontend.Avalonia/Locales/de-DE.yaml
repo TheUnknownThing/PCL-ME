@@ -3634,6 +3634,8 @@ desktop:
     close_action: "Beim Klicken auf Schließen"
     close_minimize_to_tray: "In den Infobereich minimieren"
     close_exit: "Launcher beenden"
+    single_instance: "Nur eine Launcher-Instanz zulassen"
+    single_instance_hint: "Wird bei aktivem Infobereich-Modus automatisch aktiviert, um doppelte Symbole zu vermeiden. Ein erneutes Öffnen von PCL-ME holt das bestehende Fenster in den Vordergrund."
 
 extensions:
   open_website: "Projektseite öffnen"

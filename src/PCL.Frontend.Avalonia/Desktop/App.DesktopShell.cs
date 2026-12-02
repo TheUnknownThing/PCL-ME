@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using PCL.Frontend.Avalonia.ViewModels;
 using PCL.Frontend.Avalonia.Workflows;
 
@@ -26,6 +27,7 @@ internal sealed partial class App
         _desktopShell = new DesktopShellController(
             mainWindow, i18n, _desktopLaunchCommand, actions.ExitLauncher, actions.FlushPendingSettings);
         actions.LauncherShellActionHandler = _desktopShell.ApplyShellAction;
+        _singleInstance?.SetActivationHandler(() => Dispatcher.UIThread.Post(() => _desktopShell?.ShowLauncher()));
         viewModel.PropertyChanged += OnDesktopViewModelPropertyChanged;
         ApplyDesktopSettings();
     }
@@ -33,7 +35,8 @@ internal sealed partial class App
     private void OnDesktopViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(LauncherViewModel.KeepRunningInTray)
-            or nameof(LauncherViewModel.SelectedCloseActionIndex))
+            or nameof(LauncherViewModel.SelectedCloseActionIndex)
+            or nameof(LauncherViewModel.SingleInstance))
         {
             ApplyDesktopSettings();
         }
@@ -46,7 +49,8 @@ internal sealed partial class App
         if (_desktopShell is null || _desktopViewModel is null) return;
         var settings = _desktopViewModel.DesktopSettings;
         _desktopShell.ApplySettings(settings);
-        if (OperatingSystem.IsLinux() && (settings.KeepRunningInTray || settings.CloseAction == Models.WindowCloseAction.MinimizeToTray))
+        _singleInstance?.SetEnabled(settings.EffectiveSingleInstance);
+        if (OperatingSystem.IsLinux() && settings.UsesTrayResidency)
         {
             if (_desktopTrayMonitor is null)
             {
@@ -67,6 +71,9 @@ internal sealed partial class App
     {
         if (_desktopViewModel is not null) _desktopViewModel.PropertyChanged -= OnDesktopViewModelPropertyChanged;
         if (_launcherActionService is not null) _launcherActionService.LauncherShellActionHandler = null;
+        _singleInstance?.SetActivationHandler(null);
+        _singleInstance?.Dispose();
+        _singleInstance = null;
         _desktopTrayMonitor?.Dispose();
         _desktopShell?.Dispose();
         _desktopTrayMonitor = null;

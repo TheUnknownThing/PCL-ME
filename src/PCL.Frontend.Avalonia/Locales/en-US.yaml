@@ -3644,6 +3644,8 @@ desktop:
     close_action: "When the close button is clicked"
     close_minimize_to_tray: "Minimize to tray"
     close_exit: "Exit the launcher"
+    single_instance: "Allow only one launcher instance"
+    single_instance_hint: "Automatically enabled while tray residency is active so the tray is not cluttered with duplicate icons. Opening PCL-ME again brings the existing window to the front."
 
 extensions:
   open_website: "Open project page"
