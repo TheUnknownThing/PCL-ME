@@ -109,3 +109,12 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update_aur:
+    name: Update AUR package
+    needs: upload_release_assets
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    uses: ./.github/workflows/publish-aur.yml
+    with:
+      release_tag: ${{ inputs.release_tag || github.event.release.tag_name }}
+    secrets: inherit
