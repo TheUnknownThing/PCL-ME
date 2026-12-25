@@ -8,23 +8,36 @@
     x:DataType="vm:LauncherViewModel"
     xmlns:controls="clr-namespace:PCL.Frontend.Avalonia.Desktop.Controls"
     DataContext="{ReflectionBinding Launcher}">
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="5" Spacing="0">
+  <ScrollViewer
+      x:Name="CatalogScrollViewer"
+      VerticalScrollBarVisibility="Auto">
+    <Grid
+        x:Name="CatalogPageGrid"
+        Margin="25,10,25,25">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <ui:PclSearchBox
+          Grid.Row="0"
+          Margin="0,5,0,15"
+          Text="{Binding DownloadCatalogSearchQuery, Mode=TwoWay}"
+          Watermark="{Binding DownloadVersionSearchWatermark}" />
+
       <StackPanel
+          Grid.Row="1"
           x:Name="ContentHost"
-          IsVisible="False"
-          Spacing="0">
-        <ui:PclSearchBox
-            Margin="20,15,20,0"
-            Text="{Binding DownloadCatalogSearchQuery, Mode=TwoWay}"
-            Watermark="{Binding DownloadVersionSearchWatermark}" />
+          Spacing="0"
+          IsVisible="False">
         <TextBlock
-            Margin="20,15,20,0"
             IsVisible="{Binding ShowDownloadCatalogSearchEmpty}"
             Text="{Binding DownloadVersionSearchEmptyText}"
             Foreground="{DynamicResource ColorBrushEntrySecondaryIdle}" />
         <ui:PclCard
-            Margin="20,20,20,0"
             Header="{Binding DownloadCatalogIntroTitle}"
             IsVisible="{Binding HasDownloadCatalogIntro}"
             ContentMargin="25,40,15,20">
@@ -38,13 +51,12 @@
               <ItemsControl ItemsSource="{Binding DownloadCatalogIntroActions}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="20" LineSpacing="12" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <ui:PclButton
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding Command}"
                         ColorType="{Binding ColorType}"
@@ -56,58 +68,65 @@
             </StackPanel>
           </ui:PclCard.CardContent>
         </ui:PclCard>
-
-        <ItemsControl ItemsSource="{Binding DownloadCatalogSections}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <ui:PclCard
-                  Margin="20,15,20,0"
-                  IsVisible="{Binding IsSearchMatch}"
-                  Header="{Binding Title}"
-                  ShowChevron="{Binding CanCollapse}"
-                  IsChevronExpanded="{Binding IsExpanded, Mode=TwoWay}"
-                  ContentMargin="20,40,18,12">
-                <ui:PclCard.CardContent>
-                  <StackPanel Spacing="8">
-                    <controls:PclLoading
-                        HorizontalAlignment="Center"
-                        IsVisible="{Binding IsLoading}"
-                        Text="{Binding LoadingText}" />
-
-                    <ScrollViewer
-                        MaxHeight="420"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto">
-                      <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate>
-                            <VirtualizingStackPanel CacheLength="0.5" />
-                          </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <ui:PclListItem
-                                Margin="0,0,0,8"
-                                Command="{Binding Command}"
-                                Info="{Binding CombinedInfo}"
-                                Title="{Binding Title}" />
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
-                  </StackPanel>
-                </ui:PclCard.CardContent>
-              </ui:PclCard>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
       </StackPanel>
 
+      <ItemsControl
+          Grid.Row="2"
+          x:Name="SectionListHost"
+          Margin="0,15,0,0"
+          ItemsSource="{Binding DownloadCatalogSections}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <ui:PclCard
+                Margin="0,0,0,15"
+                IsVisible="{Binding IsSearchMatch}"
+                Header="{Binding Title}"
+                ShowChevron="{Binding CanCollapse}"
+                IsChevronExpanded="{Binding IsInlineExpanded}"
+                HeaderCommand="{Binding HeaderCommand}"
+                ContentMargin="18,40,18,12">
+              <ui:PclCard.CardContent>
+                <StackPanel Spacing="8">
+                  <controls:PclLoading
+                      HorizontalAlignment="Center"
+                      IsVisible="{Binding IsLoading}"
+                      Text="{Binding LoadingText}" />
+
+                  <ScrollViewer
+                      MaxHeight="{Binding ScrollMaxHeight}"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <VirtualizingStackPanel CacheLength="0.5" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <ui:PclListItem
+                              Margin="0,0,0,8"
+                              Command="{Binding Command}"
+                              Info="{Binding CombinedInfo}"
+                              Title="{Binding Title}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </StackPanel>
+              </ui:PclCard.CardContent>
+            </ui:PclCard>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <ui:PclCard
+          Grid.Row="3"
           x:Name="LoadingCard"
           Margin="40,50"
           ContentMargin="20,20,20,17"
           HorizontalAlignment="Center"
+          VerticalAlignment="Center"
           IsVisible="False">
         <ui:PclCard.CardContent>
           <controls:PclLoading
@@ -116,7 +135,63 @@
               Text="{Binding DownloadCatalogLoadingText}" />
         </ui:PclCard.CardContent>
       </ui:PclCard>
-      <extensions:ExtensionRegionHost Region="download.catalog.extras" />
-    </StackPanel>
+
+      <ui:PclCard
+          Grid.Row="4"
+          x:Name="SectionExpandedHost"
+          VerticalAlignment="Top"
+          IsVisible="False"
+          ShowChevron="True"
+          IsChevronExpanded="True"
+          ContentMargin="18,40,18,12">
+        <ui:PclCard.CardContent>
+          <Grid x:Name="SectionExpandedContent" x:DataType="vm:DownloadCatalogSectionViewModel">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:PclLoading
+                Grid.Row="0"
+                x:Name="SectionExpandedLoading"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsVisible="False"
+                Text="{Binding LoadingText}" />
+            <ScrollViewer
+                Grid.Row="1"
+                x:Name="SectionExpandedScroll"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                IsScrollChainingEnabled="False"
+                IsVisible="{Binding HasItems}">
+              <ItemsControl
+                  x:Name="SectionExpandedList"
+                  HorizontalAlignment="Stretch">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <VirtualizingStackPanel CacheLength="0.5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate
+                      x:DataType="vm:DownloadCatalogEntryViewModel">
+                    <ui:PclListItem
+                        Margin="0,0,0,8"
+                        Command="{Binding Command}"
+                        Info="{Binding CombinedInfo}"
+                        Title="{Binding Title}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </ui:PclCard.CardContent>
+      </ui:PclCard>
+
+      <extensions:ExtensionRegionHost
+          Grid.Row="4"
+          x:Name="CatalogExtrasHost"
+          Region="download.catalog.extras" />
+    </Grid>
   </ScrollViewer>
 </UserControl>

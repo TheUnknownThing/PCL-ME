@@ -30,10 +30,12 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
     private IReadOnlyList<DownloadCatalogEntryViewModel> _allItems;
     private readonly ActionCommand _previousPageCommand;
     private readonly ActionCommand _nextPageCommand;
+    private readonly ActionCommand _toggleCommand;
     private readonly Func<CancellationToken, Task<IReadOnlyList<DownloadCatalogEntryViewModel>>>? _loadEntriesAsync;
     private CancellationTokenSource? _loadEntriesCts;
     private bool _hasLoaded;
     private bool _isExpanded;
+    private bool _expandInPlace;
     private bool _isLoading;
     private string _searchQuery = string.Empty;
     private bool _isSearchMatch = true;
@@ -60,6 +62,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         _nextPageCommand = new ActionCommand(
             () => { },
             () => false);
+        _toggleCommand = new ActionCommand(() => IsExpanded = !IsExpanded);
 
         if (_hasLoaded)
         {
@@ -81,17 +84,54 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
     public bool CanCollapse => IsCollapsible && (_searchQuery.Length == 0 || !_hasLoaded);
 
+    // Set by the catalog view: single-category pages and small groups expand
+    // inside their card and scroll with the outer page instead of drilling in.
+    public bool ExpandInPlace
+    {
+        get => _expandInPlace;
+        internal set
+        {
+            if (!SetProperty(ref _expandInPlace, value))
+            {
+                return;
+            }
+
+            RaisePropertyChanged(nameof(IsInlineExpanded));
+            RaisePropertyChanged(nameof(ScrollMaxHeight));
+        }
+    }
+
+    public bool IsInlineExpanded => IsExpanded && ExpandInPlace;
+
+    public double ScrollMaxHeight => ExpandInPlace ? double.PositiveInfinity : 420d;
+
+    // Toggling a collapsible group is owned by the view model so the card can
+    // collapse it back with the same command the expanded host uses, matching
+    // the Minecraft catalog. Loaded search results and in-place expanding
+    // groups are static, so they get no command (and therefore no hand cursor).
+    public ActionCommand? HeaderCommand => CanCollapse ? _toggleCommand : null;
+
     public bool IsExpanded
     {
         get => _isExpanded;
         set
         {
-            if (SetProperty(ref _isExpanded, value) && value)
+            if (!SetProperty(ref _isExpanded, value))
+            {
+                return;
+            }
+
+            RaisePropertyChanged(nameof(IsInlineExpanded));
+            if (value)
             {
                 EnsureEntriesLoaded();
             }
         }
     }
+
+    public bool HasLoadedItems => _hasLoaded;
+
+    public int TotalItemCount => _allItems.Count;
 
     public bool IsLoading
     {
@@ -135,6 +175,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         }
 
         RaisePropertyChanged(nameof(CanCollapse));
+        RaisePropertyChanged(nameof(HeaderCommand));
     }
 
     public bool ShowPagination => false;
@@ -154,6 +195,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         }
 
         RaisePropertyChanged(nameof(HasItems));
+        RaisePropertyChanged(nameof(TotalItemCount));
         RaisePropertyChanged(nameof(ShowPagination));
         RaisePropertyChanged(nameof(PageLabel));
     }
@@ -183,6 +225,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
             _hasLoaded = true;
             _allItems = items;
+            RaisePropertyChanged(nameof(HasLoadedItems));
             ApplySearch(_searchQuery);
         }
         catch (OperationCanceledException)
@@ -206,6 +249,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
                     "Retry",
                     new ActionCommand(ReloadEntries))
             ];
+            RaisePropertyChanged(nameof(HasLoadedItems));
             ApplySearch(_searchQuery);
         }
         finally

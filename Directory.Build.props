@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <!-- YamlDotNet 16.3.0 is pinned; suppress GHSA-r5w3-c3gf-w53h (NU1903) until it can be upgraded. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" />
+  </ItemGroup>
+</Project>
