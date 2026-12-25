@@ -14,6 +14,8 @@ namespace PCL.Frontend.Avalonia.Desktop.Panes.Right;
 
 internal sealed partial class DownloadCatalogRightPaneView : UserControl
 {
+    private const int InPlaceExpansionItemLimit = 5;
+
     private readonly ScrollViewer _catalogScrollViewer;
     private readonly Grid _catalogPageGrid;
     private readonly StackPanel _contentHost;
@@ -184,7 +186,10 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
 
     private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(DownloadCatalogSectionViewModel.IsExpanded))
+        if (e.PropertyName is nameof(DownloadCatalogSectionViewModel.IsExpanded)
+            or nameof(DownloadCatalogSectionViewModel.CanCollapse)
+            or nameof(DownloadCatalogSectionViewModel.HasLoadedItems)
+            or nameof(DownloadCatalogSectionViewModel.TotalItemCount))
         {
             // Expanding/collapsing a group switches between the section list and the
             // full-page expanded view, and toggles the outer page scroll, exactly like
@@ -279,10 +284,30 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
 
     private void ScheduleVisualStateSync()
     {
+        RefreshExpansionModes();
         var version = ++_visualStateVersion;
         Dispatcher.UIThread.Post(
             async () => await SyncVisualStateAsync(version),
             DispatcherPriority.Background);
+    }
+
+    private void RefreshExpansionModes()
+    {
+        var sections = _observedLauncher?.DownloadCatalogSections;
+        if (sections is null)
+        {
+            return;
+        }
+
+        // A page with one category has no list of siblings to organize, so the
+        // category card expands inline and the page itself scrolls. Small groups
+        // (< 5 entries) also expand inside their card instead of drilling in.
+        var singleCategory = sections.Count == 1;
+        foreach (var section in sections)
+        {
+            section.ExpandInPlace = singleCategory
+                || (section.HasLoadedItems && section.TotalItemCount < InPlaceExpansionItemLimit);
+        }
     }
 
     private async Task SyncVisualStateAsync(int version)
@@ -342,13 +367,18 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         {
             if (expandedSection is not null)
             {
-                // Drill-in: show ONLY the full-page expanded host. Hide the overview card
-                // and the compact section list so the expanded view is purely the version
-                // list, matching the Minecraft catalog (which has no overview card).
+                // Drill-in: hide the category list first, then the description card,
+                // so the description collapse does not shift the still-visible list
+                // and cause a flash. Then show only the full-page expanded host.
                 ApplyExpandedSection(expandedSection);
                 SyncFillMode();
-                await HideAnimatedAsync(_contentHost, version);
                 await HideAnimatedAsync(_sectionListHost, version);
+                if (!IsAnimationCurrent(version))
+                {
+                    return;
+                }
+
+                await HideAnimatedAsync(_contentHost, version);
                 await ShowAnimatedAsync(_sectionExpandedHost, version);
             }
             else
@@ -388,8 +418,9 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         // Only collapsible loader version lists (Forge, OptiFine, NeoForge, ...) drill in.
-        // The non-collapsible intro card and search-filtered groups are never a target.
-        return sections.FirstOrDefault(section => section.CanCollapse && section.IsExpanded);
+        // The non-collapsible intro card, search-filtered groups, and single-category or
+        // small groups that expand in place are never drill-in targets.
+        return sections.FirstOrDefault(section => section.CanCollapse && section.IsExpanded && !section.ExpandInPlace);
     }
 
     private void ApplyExpandedSection(DownloadCatalogSectionViewModel section)

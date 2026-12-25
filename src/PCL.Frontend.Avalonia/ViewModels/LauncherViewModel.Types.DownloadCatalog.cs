@@ -34,6 +34,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
     private CancellationTokenSource? _loadEntriesCts;
     private bool _hasLoaded;
     private bool _isExpanded;
+    private bool _expandInPlace;
     private bool _isLoading;
     private string _searchQuery = string.Empty;
     private bool _isSearchMatch = true;
@@ -81,9 +82,30 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
     public bool CanCollapse => IsCollapsible && (_searchQuery.Length == 0 || !_hasLoaded);
 
-    // Toggling a collapsible group is owned by the view model so the full-page
-    // expanded host (DownloadCatalogRightPaneView) can collapse it back with the
-    // same command the in-place group card uses, matching the Minecraft catalog.
+    // Set by the catalog view: single-category pages and small groups expand
+    // inside their card and scroll with the outer page instead of drilling in.
+    public bool ExpandInPlace
+    {
+        get => _expandInPlace;
+        internal set
+        {
+            if (!SetProperty(ref _expandInPlace, value))
+            {
+                return;
+            }
+
+            RaisePropertyChanged(nameof(IsInlineExpanded));
+            RaisePropertyChanged(nameof(ScrollMaxHeight));
+        }
+    }
+
+    public bool IsInlineExpanded => IsExpanded && ExpandInPlace;
+
+    public double ScrollMaxHeight => ExpandInPlace ? double.PositiveInfinity : 420d;
+
+    // Toggling a collapsible group is owned by the view model so the card can
+    // collapse it back with the same command the expanded host uses, matching
+    // the Minecraft catalog.
     public ActionCommand? HeaderCommand => IsCollapsible ? new ActionCommand(() => IsExpanded = !IsExpanded) : null;
 
     public bool IsExpanded
@@ -91,12 +113,22 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         get => _isExpanded;
         set
         {
-            if (SetProperty(ref _isExpanded, value) && value)
+            if (!SetProperty(ref _isExpanded, value))
+            {
+                return;
+            }
+
+            RaisePropertyChanged(nameof(IsInlineExpanded));
+            if (value)
             {
                 EnsureEntriesLoaded();
             }
         }
     }
+
+    public bool HasLoadedItems => _hasLoaded;
+
+    public int TotalItemCount => _allItems.Count;
 
     public bool IsLoading
     {
@@ -159,6 +191,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         }
 
         RaisePropertyChanged(nameof(HasItems));
+        RaisePropertyChanged(nameof(TotalItemCount));
         RaisePropertyChanged(nameof(ShowPagination));
         RaisePropertyChanged(nameof(PageLabel));
     }
@@ -188,6 +221,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
             _hasLoaded = true;
             _allItems = items;
+            RaisePropertyChanged(nameof(HasLoadedItems));
             ApplySearch(_searchQuery);
         }
         catch (OperationCanceledException)
@@ -211,6 +245,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
                     "Retry",
                     new ActionCommand(ReloadEntries))
             ];
+            RaisePropertyChanged(nameof(HasLoadedItems));
             ApplySearch(_searchQuery);
         }
         finally

@@ -83,7 +83,7 @@
                 IsVisible="{Binding IsSearchMatch}"
                 Header="{Binding Title}"
                 ShowChevron="{Binding CanCollapse}"
-                IsChevronExpanded="False"
+                IsChevronExpanded="{Binding IsInlineExpanded}"
                 HeaderCommand="{Binding HeaderCommand}"
                 ContentMargin="18,40,18,12">
               <ui:PclCard.CardContent>
@@ -94,7 +94,7 @@
                       Text="{Binding LoadingText}" />
 
                   <ScrollViewer
-                      MaxHeight="420"
+                      MaxHeight="{Binding ScrollMaxHeight}"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}">
