@@ -117,6 +117,7 @@ internal sealed partial class MainWindow : Window
         TextInput += OnWindowTextInput;
         PropertyChanged += OnWindowPropertyChanged;
         DataContextChanged += OnDataContextChanged;
+        ScalingChanged += OnWindowScalingChanged;
         SizeChanged += (_, _) =>
         {
             ApplyDynamicBackgroundState();
@@ -294,6 +295,7 @@ internal sealed partial class MainWindow : Window
         ResourcesChanged -= OnWindowResourcesChanged;
         Closed -= OnWindowClosed;
         Deactivated -= OnWindowDeactivated;
+        ScalingChanged -= OnWindowScalingChanged;
         RemoveHandler(KeyDownEvent, OnWindowKeyDown);
         RemoveHandler(KeyUpEvent, OnWindowKeyUp);
         RemoveHandler(PointerReleasedEvent, OnSettingsPointerReleased);
@@ -646,6 +648,12 @@ internal sealed partial class MainWindow : Window
     {
         var configuredOpacity = _launcherViewModel?.LauncherOpacity ?? 600d;
         Opacity = FrontendAppearanceService.MapLauncherOpacityToWindowOpacity(configuredOpacity);
+    }
+
+    private void OnWindowScalingChanged(object? sender, EventArgs e)
+    {
+        ApplyDynamicBackgroundState();
+        ApplyUiScale();
     }
 
     private void ApplyUiScale()

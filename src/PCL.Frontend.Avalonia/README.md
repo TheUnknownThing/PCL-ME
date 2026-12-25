@@ -39,17 +39,17 @@ APP_VERSION=2026.04.14 ./src/PCL.Frontend.Avalonia/scripts/package-frontend.sh o
 
 ## 故障排查
 
-### Wayland 或 `niri` 下字体过小
+### Linux（X11 / Wayland / `niri`）下的缩放说明
 
-在部分 Linux 环境里，Avalonia 可能会把缩放因子识别成 `1.0`，从而导致当前 UI 的固定字号显示过小。你可以先查看输出名称：
+PCL-ME 在 Windows、macOS 和 Linux 上都会自动跟随系统 DPI 缩放：在 Linux 上会优先尊重 `AVALONIA_*` 与 `QT_*` 环境变量，其次跟随 X11 `Xft.dpi`、`XSETTINGS`（`Xft/DPI`、`Gdk/WindowScalingFactor`）以及 `GDK_SCALE` / `GDK_DPI_SCALE`。
 
-通常可以先在启动器的「设置 - 个性化 - 基本 - 界面大小」里调整全局 UI 缩放；该设置会在下次启动时生效。
+如果想在系统缩放基础上进一步微调大小，可以在启动器的「设置 - 个性化 - 基本 - 界面大小」中直接热切换；如果在部分多显示器或未配置 Xft/XSETTINGS 的 Wayland 合成器下需要按显示器覆盖缩放，可以先查看输出名称：
 
 ```bash
 niri msg outputs
 ```
 
-如果需要按显示器分别覆盖缩放，再显式指定缩放启动应用：
+然后显式指定缩放启动应用：
 
 ```bash
 AVALONIA_SCREEN_SCALE_FACTORS='eDP-1=1.5' dotnet run --project src/PCL.Frontend.Avalonia/PCL.Frontend.Avalonia.csproj -- app

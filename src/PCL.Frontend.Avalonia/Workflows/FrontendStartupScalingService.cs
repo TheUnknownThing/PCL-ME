@@ -7,7 +7,7 @@ internal sealed record FrontendStartupScalingConfiguration(
     bool HasStoredScaleFactor,
     double ScaleFactor);
 
-internal static class FrontendStartupScalingService
+internal static partial class FrontendStartupScalingService
 {
     public const string UiScaleFactorConfigKey = "UiScaleFactor";
     public const string GlobalScaleFactorEnvironmentVariable = "AVALONIA_GLOBAL_SCALE_FACTOR";
@@ -41,23 +41,72 @@ internal static class FrontendStartupScalingService
             ReadStoredUiScaleFactor(localConfig));
     }
 
-    public static void DisablePlatformScaling()
+    public static void ConfigurePlatformScaling()
     {
-        Environment.SetEnvironmentVariable(
-            GlobalScaleFactorEnvironmentVariable,
-            "1");
+        ConfigurePlatformScaling(
+            OperatingSystem.IsLinux(),
+            Environment.GetEnvironmentVariable,
+            Environment.SetEnvironmentVariable,
+            ProbeLinuxX11Scale);
+    }
 
-        if (OperatingSystem.IsLinux())
+    internal static void ConfigurePlatformScaling(
+        bool isLinux,
+        Func<string, string?> getEnvironmentVariable,
+        Action<string, string?> setEnvironmentVariable,
+        Func<LinuxX11ScaleProbeResult?> probeLinuxX11Scale)
+    {
+        // Windows (PerMonitorDpiAware) and macOS (Cocoa backingScaleFactor)
+        // scale automatically without environment variables.
+        if (!isLinux)
         {
-            // X11 treats the global factor as a multiplier of the desktop DPI.
-            // An explicit screen configuration bypasses automatic DPI detection;
-            // unspecified screens also default to 1. UiScaleFactor scales our content.
-            // A configuration inherited from the environment is an explicit user
-            // override (e.g. per-screen HiDPI factors) and must be preserved.
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ScreenScaleFactorsEnvironmentVariable)))
+            return;
+        }
+
+        // Preserve explicit Avalonia scaling overrides set by the user.
+        if (!string.IsNullOrWhiteSpace(getEnvironmentVariable(GlobalScaleFactorEnvironmentVariable))
+            || !string.IsNullOrWhiteSpace(getEnvironmentVariable(ScreenScaleFactorsEnvironmentVariable))
+            || string.Equals(getEnvironmentVariable(UsePhysicalDpiEnvironmentVariable), "1", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        // Preserve active Qt scaling configuration (e.g. KDE Plasma X11 per-monitor
+        // QT_SCREEN_SCALE_FACTORS or explicit non-unity QT_SCALE_FACTOR) so Avalonia's
+        // X11 backend consumes it natively.
+        if (!string.Equals(getEnvironmentVariable(IgnoreQtScreenScaleEnvironmentVariable), "1", StringComparison.Ordinal))
+        {
+            if (!string.IsNullOrWhiteSpace(getEnvironmentVariable(QtScreenScaleFactorsEnvironmentVariable)))
             {
-                Environment.SetEnvironmentVariable(ScreenScaleFactorsEnvironmentVariable, "1");
+                return;
             }
+
+            if (TryParsePositiveScale(getEnvironmentVariable(QtScaleFactorEnvironmentVariable), out var qtScale)
+                && IsNonUnityScale(qtScale))
+            {
+                return;
+            }
+        }
+
+        var x11Probe = probeLinuxX11Scale();
+        if (x11Probe is { XrdbScaleFactor: { } xrdbScale } && IsNonUnityScale(xrdbScale))
+        {
+            // Avalonia's XrdbScalingProvider reads Xft.dpi natively and tracks live updates.
+            return;
+        }
+
+        var fallbackScale = x11Probe is { XSettingsScaleFactor: { } xSettingsScale } && IsNonUnityScale(xSettingsScale)
+            ? xSettingsScale
+            : ResolveGdkEnvironmentScale(getEnvironmentVariable);
+
+        if (fallbackScale is { } detectedScale && IsNonUnityScale(detectedScale))
+        {
+            // Pin per-screen base scaling to 1 so Avalonia's PostMultiplyScalingProvider
+            // applies the detected scale uniformly without multiplying Xft.dpi twice.
+            setEnvironmentVariable(ScreenScaleFactorsEnvironmentVariable, "1");
+            setEnvironmentVariable(
+                GlobalScaleFactorEnvironmentVariable,
+                FormatPlatformEnvironmentScaleFactor(detectedScale));
         }
     }
 
@@ -134,10 +183,5 @@ internal static class FrontendStartupScalingService
         }
 
         return DefaultUiScaleFactor;
-    }
-
-    private static string FormatEnvironmentScaleFactor(double value)
-    {
-        return NormalizeUiScaleFactor(value).ToString("0.##", CultureInfo.InvariantCulture);
     }
 }
