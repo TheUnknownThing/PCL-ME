@@ -301,6 +301,12 @@ public sealed class FrontendVersionSearchTest
                 while (sectionList.IsVisible != true && DateTime.UtcNow < collapseDeadline)
                 {
                     Tick();
+                    if (expanded.IsVisible)
+                    {
+                        Assert.AreEqual(ScrollBarVisibility.Disabled, outer.VerticalScrollBarVisibility,
+                            "The expanded host must stay in fill mode while fading out.");
+                    }
+
                     await Task.Delay(16);
                 }
 
@@ -314,6 +320,111 @@ public sealed class FrontendVersionSearchTest
                 window.Close();
             }
         });
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task LoaderCatalog_RapidHeaderClicksKeepTheLatestViewVisible(bool finishExpanded)
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            // Stop an in-flight catalog fetch from replacing the synthetic section.
+            typeof(LauncherViewModel).GetField("_downloadCatalogRefreshVersion", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(launcher, (int)GetField(launcher, "_downloadCatalogRefreshVersion")! + 1);
+            typeof(LauncherViewModel).GetField("_isDownloadCatalogLoading", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(launcher, false);
+            var raiseProperty = typeof(ViewModelBase).GetMethod("RaisePropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            foreach (var property in new[] { nameof(LauncherViewModel.ShowDownloadCatalogLoadingCard), nameof(LauncherViewModel.ShowDownloadCatalogContent) })
+            {
+                raiseProperty.Invoke(launcher, [property]);
+            }
+
+            var section = new DownloadCatalogSectionViewModel(
+                "1.20.1",
+                Enumerable.Range(0, 40).Select(index => CreateEntry($"Forge ${index}", "Recommended")).ToArray(),
+                isCollapsible: true,
+                isExpanded: false);
+            launcher.DownloadCatalogSections.Add(section);
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var groups = view.FindControl<ItemsControl>("SectionListHost")!;
+                var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
+                var outer = view.FindControl<ScrollViewer>("CatalogScrollViewer")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!groups.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                var groupCard = groups.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+                ClickHeader(groupCard);
+                var expandDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!expanded.IsVisible && DateTime.UtcNow < expandDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(expanded.IsVisible);
+
+                // Reverse the collapse while its exit fade is still running.
+                ClickHeader(expanded);
+                await Advance(40);
+                ClickHeader(expanded);
+                if (!finishExpanded)
+                {
+                    await Advance(40);
+                    ClickHeader(expanded);
+                }
+
+                await Advance(600);
+                Assert.AreEqual(finishExpanded, section.IsExpanded);
+                Assert.AreEqual(finishExpanded, expanded.IsVisible);
+                Assert.AreEqual(!finishExpanded, groups.IsVisible);
+                Assert.AreEqual(finishExpanded ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
+                    outer.VerticalScrollBarVisibility);
+                if (finishExpanded)
+                {
+                    Assert.AreEqual(1d, expanded.Opacity, .01, "Reversing an exit must restore opacity as well as visibility.");
+                }
+                else
+                {
+                    Assert.IsTrue(groups.GetVisualDescendants().OfType<PclCard>()
+                        .All(card => Math.Abs(card.Opacity - 1) < .01));
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static void ClickHeader(PclCard card)
+    {
+        card.FindControl<Button>("HeaderButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Tick();
+    }
+
+    private static async Task Advance(int milliseconds)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(milliseconds);
+        do
+        {
+            Tick();
+            await Task.Delay(16);
+        } while (DateTime.UtcNow < deadline);
+        Tick();
     }
 
     private static FrontendInstallChoice CreateChoice(string version, string group) =>

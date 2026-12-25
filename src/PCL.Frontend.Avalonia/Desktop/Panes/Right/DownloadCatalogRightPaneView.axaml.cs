@@ -89,6 +89,8 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         UnobserveAllSections();
+        DetachExpandedSectionLoading();
+        _expandedSection = null;
         if (_observedLauncher is not null)
         {
             foreach (var section in _observedLauncher.DownloadCatalogSections)
@@ -120,6 +122,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
         {
             UnobserveAllSections();
+            DetachExpandedSectionLoading();
             _expandedSection = null;
         }
         else
@@ -211,11 +214,11 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         // Row 0 is the pinned search box, row 1 the overview card, row 2 the section
         // list, and row 3 the page loading card, all always Auto. Row 4 is the * / Auto
         // content row that hosts the full-page expanded section. Only the expanded
-        // section puts the page into fill mode (outer scroll off). The expanded host
-        // is only treated as the fill-mode owner while it is genuinely shown (not
-        // mid-collapse), mirroring the Minecraft catalog's stage guard.
-        var expandedShown = _sectionExpandedHost.IsVisible && !Motion.IsAnimating(_sectionExpandedHost);
-        var fillMode = ResolveExpandedSection() is not null || expandedShown;
+        // section keeps the page in fill mode (outer scroll off). Keep the expanded
+        // host bounded through its exit animation as well: releasing the star row
+        // while the card is still visible remeasures its virtualized list against an
+        // unlimited height and briefly reveals previously clipped rows.
+        var fillMode = ResolveExpandedSection() is not null || _sectionExpandedHost.IsVisible;
         var desiredScroll = fillMode ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         var desiredRow = fillMode ? GridLength.Star : GridLength.Auto;
         var wasFillMode = _catalogScrollViewer.VerticalScrollBarVisibility == ScrollBarVisibility.Disabled;
@@ -319,12 +322,21 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             await HideAnimatedAsync(_sectionExpandedHost, version);
             await HideAnimatedAsync(_contentHost, version);
             await HideAnimatedAsync(_sectionListHost, version);
+            if (!IsAnimationCurrent(version))
+            {
+                return;
+            }
+
             SyncFillMode();
             await ShowAnimatedAsync(_loadingCard, version);
             return;
         }
 
         await HideAnimatedAsync(_loadingCard, version);
+        if (!IsAnimationCurrent(version))
+        {
+            return;
+        }
 
         if (showContent)
         {
@@ -341,10 +353,15 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             }
             else
             {
-                // Collapsed: restore the overview card and section list, drop the page out
-                // of fill mode, and hide the expanded host.
-                SyncFillMode();
+                // Collapsed: hide the expanded host, drop the page out of fill mode,
+                // and restore the overview card and section list.
                 await HideAnimatedAsync(_sectionExpandedHost, version);
+                if (!IsAnimationCurrent(version))
+                {
+                    return;
+                }
+
+                SyncFillMode();
                 await ShowAnimatedAsync(_contentHost, version);
                 await ShowAnimatedAsync(_sectionListHost, version);
             }
@@ -353,6 +370,11 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         {
             await HideAnimatedAsync(_sectionExpandedHost, version);
             await HideAnimatedAsync(_contentHost, version);
+            if (!IsAnimationCurrent(version))
+            {
+                return;
+            }
+
             SyncFillMode();
         }
     }
