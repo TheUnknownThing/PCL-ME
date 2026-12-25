@@ -30,6 +30,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
     private IReadOnlyList<DownloadCatalogEntryViewModel> _allItems;
     private readonly ActionCommand _previousPageCommand;
     private readonly ActionCommand _nextPageCommand;
+    private readonly ActionCommand _toggleCommand;
     private readonly Func<CancellationToken, Task<IReadOnlyList<DownloadCatalogEntryViewModel>>>? _loadEntriesAsync;
     private CancellationTokenSource? _loadEntriesCts;
     private bool _hasLoaded;
@@ -61,6 +62,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         _nextPageCommand = new ActionCommand(
             () => { },
             () => false);
+        _toggleCommand = new ActionCommand(() => IsExpanded = !IsExpanded);
 
         if (_hasLoaded)
         {
@@ -105,8 +107,9 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
 
     // Toggling a collapsible group is owned by the view model so the card can
     // collapse it back with the same command the expanded host uses, matching
-    // the Minecraft catalog.
-    public ActionCommand? HeaderCommand => IsCollapsible ? new ActionCommand(() => IsExpanded = !IsExpanded) : null;
+    // the Minecraft catalog. Loaded search results and in-place expanding
+    // groups are static, so they get no command (and therefore no hand cursor).
+    public ActionCommand? HeaderCommand => CanCollapse ? _toggleCommand : null;
 
     public bool IsExpanded
     {
@@ -172,6 +175,7 @@ internal sealed class DownloadCatalogSectionViewModel : ViewModelBase
         }
 
         RaisePropertyChanged(nameof(CanCollapse));
+        RaisePropertyChanged(nameof(HeaderCommand));
     }
 
     public bool ShowPagination => false;

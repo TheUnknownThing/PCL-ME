@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using PCL.UI.Animation;
 using PCL.Frontend.Avalonia.Desktop.Controls;
+using PCL.Frontend.Avalonia.Desktop.Extensions;
 using PCL.Frontend.Avalonia.ViewModels;
 
 namespace PCL.Frontend.Avalonia.Desktop.Panes.Right;
@@ -22,9 +23,11 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
     private readonly PCL.UI.Controls.PclCard _loadingCard;
     private readonly ItemsControl _sectionListHost;
     private readonly PCL.UI.Controls.PclCard _sectionExpandedHost;
+    private readonly Grid _sectionExpandedContent;
     private readonly ItemsControl _sectionExpandedList;
     private readonly PclLoading _sectionExpandedLoading;
     private readonly ScrollViewer _sectionExpandedScroll;
+    private readonly ExtensionRegionHost _catalogExtrasHost;
     private LauncherViewModel? _observedLauncher;
     private int _visualStateVersion;
     private DownloadCatalogSectionViewModel? _expandedSection;
@@ -46,14 +49,19 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             ?? throw new InvalidOperationException("The download catalog page did not contain the section list.");
         _sectionExpandedHost = this.FindControl<PCL.UI.Controls.PclCard>("SectionExpandedHost")
             ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section host.");
+        _sectionExpandedContent = this.FindControl<Grid>("SectionExpandedContent")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section content.");
         _sectionExpandedList = this.FindControl<ItemsControl>("SectionExpandedList")
             ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section list.");
         _sectionExpandedLoading = this.FindControl<PclLoading>("SectionExpandedLoading")
             ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section loading indicator.");
         _sectionExpandedScroll = this.FindControl<ScrollViewer>("SectionExpandedScroll")
             ?? throw new InvalidOperationException("The download catalog page did not contain the expanded section scroll.");
+        _catalogExtrasHost = this.FindControl<ExtensionRegionHost>("CatalogExtrasHost")
+            ?? throw new InvalidOperationException("The download catalog page did not contain the extension region host.");
         DataContextChanged += OnDataContextChanged;
         SizeChanged += OnSizeChanged;
+        _catalogPageGrid.LayoutUpdated += OnCatalogPageLayoutUpdated;
         DetachedFromVisualTree += (_, _) =>
         {
             ObserveLauncher(null);
@@ -189,7 +197,8 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         if (e.PropertyName is nameof(DownloadCatalogSectionViewModel.IsExpanded)
             or nameof(DownloadCatalogSectionViewModel.CanCollapse)
             or nameof(DownloadCatalogSectionViewModel.HasLoadedItems)
-            or nameof(DownloadCatalogSectionViewModel.TotalItemCount))
+            or nameof(DownloadCatalogSectionViewModel.TotalItemCount)
+            or nameof(DownloadCatalogSectionViewModel.IsSearchMatch))
         {
             // Expanding/collapsing a group switches between the section list and the
             // full-page expanded view, and toggles the outer page scroll, exactly like
@@ -258,6 +267,16 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
     }
 
+    private void OnCatalogPageLayoutUpdated(object? sender, EventArgs e)
+    {
+        // Rows 1 and 2 hidden for drill-in do not resize this view, so SizeChanged
+        // never fires even though the * row (and thus the inner list bound) grew.
+        if (ResolveExpandedSection() is not null || _sectionExpandedHost.IsVisible)
+        {
+            SyncExpandedListBound();
+        }
+    }
+
     // The expanded card is not a ContentFill card, so its content row is Auto and the
     // inner scroll sizes to its (unbounded) content, overflowing the * row without
     // scrolling. Bound the scroll to the height available in the row: a short list keeps
@@ -271,10 +290,10 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             return;
         }
 
-        // The card occupies the row directly; its total height is header (40) +
-        // content padding (top 40 + bottom 12) + the list. The list is therefore
-        // limited to the row minus that fixed chrome.
-        const double chromeHeight = 40d + 40d + 12d;
+        // The card occupies the row directly; its fixed chrome is the 40px header plus
+        // the 12px bottom content padding. PclCard subtracts the 40px top inset from
+        // ContentMargin when ShowChevron is true, so the top inset is already 0 here.
+        const double chromeHeight = 40d + 12d;
         var bound = Math.Max(120d, rowHeight - chromeHeight);
         if (Math.Abs(_sectionExpandedScroll.MaxHeight - bound) > .5)
         {
@@ -324,6 +343,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         var showLoading = _observedLauncher?.ShowDownloadCatalogLoadingCard == true;
         var showContent = _observedLauncher?.ShowDownloadCatalogContent == true;
         var expandedSection = showContent ? ResolveExpandedSection() : null;
+        UpdateCatalogExtrasVisibility(showContent, expandedSection);
 
         if (VisualRoot is null)
         {
@@ -331,6 +351,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             _contentHost.IsVisible = showContent && expandedSection is null;
             _sectionListHost.IsVisible = showContent && expandedSection is null;
             _sectionExpandedHost.IsVisible = showContent && expandedSection is not null;
+            UpdateCatalogExtrasVisibility(showContent, expandedSection);
             if (expandedSection is not null)
             {
                 ApplyExpandedSection(expandedSection);
@@ -379,6 +400,12 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
                 }
 
                 await HideAnimatedAsync(_contentHost, version);
+                if (!IsAnimationCurrent(version))
+                {
+                    return;
+                }
+
+                SyncExpandedListBound();
                 await ShowAnimatedAsync(_sectionExpandedHost, version);
             }
             else
@@ -391,6 +418,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
                     return;
                 }
 
+                UpdateCatalogExtrasVisibility(showContent, expandedSection);
                 SyncFillMode();
                 await ShowAnimatedAsync(_contentHost, version);
                 await ShowAnimatedAsync(_sectionListHost, version);
@@ -400,12 +428,24 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         {
             await HideAnimatedAsync(_sectionExpandedHost, version);
             await HideAnimatedAsync(_contentHost, version);
+            await HideAnimatedAsync(_sectionListHost, version);
             if (!IsAnimationCurrent(version))
             {
                 return;
             }
 
             SyncFillMode();
+        }
+    }
+
+    private void UpdateCatalogExtrasVisibility(bool showContent, DownloadCatalogSectionViewModel? expandedSection)
+    {
+        // Keep extension extras out of the * fill row while loading or drilled in, and
+        // until the expanded host has finished its exit animation.
+        var visible = showContent && expandedSection is null && !_sectionExpandedHost.IsVisible;
+        if (_catalogExtrasHost.IsVisible != visible)
+        {
+            _catalogExtrasHost.IsVisible = visible;
         }
     }
 
@@ -418,9 +458,14 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         // Only collapsible loader version lists (Forge, OptiFine, NeoForge, ...) drill in.
-        // The non-collapsible intro card, search-filtered groups, and single-category or
+        // The non-collapsible intro card, search-filtered groups (including an unloaded
+        // group whose title does not match the current query), and single-category or
         // small groups that expand in place are never drill-in targets.
-        return sections.FirstOrDefault(section => section.CanCollapse && section.IsExpanded && !section.ExpandInPlace);
+        return sections.FirstOrDefault(section =>
+            section.CanCollapse
+            && section.IsSearchMatch
+            && section.IsExpanded
+            && !section.ExpandInPlace);
     }
 
     private void ApplyExpandedSection(DownloadCatalogSectionViewModel section)
@@ -432,6 +477,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
 
         DetachExpandedSectionLoading();
         _expandedSection = section;
+        _sectionExpandedContent.DataContext = section;
         _sectionExpandedHost.Header = section.Title;
         _sectionExpandedHost.ShowChevron = section.CanCollapse;
         _sectionExpandedHost.HeaderCommand = section.HeaderCommand;
@@ -454,6 +500,8 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         _sectionExpandedLoading.IsVisible = false;
+        _sectionExpandedContent.DataContext = null;
+        _sectionExpandedList.ItemsSource = null;
     }
 
     private void OnExpandedSectionLoadingChanged(object? sender, PropertyChangedEventArgs e)

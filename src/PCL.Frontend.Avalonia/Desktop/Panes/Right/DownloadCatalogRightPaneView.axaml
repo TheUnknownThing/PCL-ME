@@ -145,7 +145,7 @@
           IsChevronExpanded="True"
           ContentMargin="18,40,18,12">
         <ui:PclCard.CardContent>
-          <Grid x:DataType="vm:DownloadCatalogSectionViewModel">
+          <Grid x:Name="SectionExpandedContent" x:DataType="vm:DownloadCatalogSectionViewModel">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
@@ -187,6 +187,11 @@
           </Grid>
         </ui:PclCard.CardContent>
       </ui:PclCard>
+
+      <extensions:ExtensionRegionHost
+          Grid.Row="4"
+          x:Name="CatalogExtrasHost"
+          Region="download.catalog.extras" />
     </Grid>
   </ScrollViewer>
 </UserControl>

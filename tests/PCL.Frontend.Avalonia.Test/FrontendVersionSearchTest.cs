@@ -137,6 +137,7 @@ public sealed class FrontendVersionSearchTest
         Assert.IsTrue(section.IsSearchMatch);
         Assert.IsTrue(section.IsExpanded);
         Assert.IsFalse(section.CanCollapse);
+        Assert.IsNull(section.HeaderCommand);
         Assert.AreSame(snapshot, section.Items.Single());
         section.ApplySearch("missing");
         Assert.IsFalse(section.IsSearchMatch);
@@ -146,6 +147,9 @@ public sealed class FrontendVersionSearchTest
         Assert.IsTrue(section.IsSearchMatch);
         Assert.IsFalse(section.IsExpanded);
         Assert.IsTrue(section.CanCollapse);
+        var toggle = section.HeaderCommand;
+        Assert.IsNotNull(toggle);
+        Assert.AreSame(toggle, section.HeaderCommand, "The header command must be cached across reads.");
     }
 
     [TestMethod]
@@ -209,6 +213,12 @@ public sealed class FrontendVersionSearchTest
                 Assert.AreEqual(1, loads, "The card's expansion must reach the section view model.");
                 Assert.IsTrue(section.IsExpanded);
                 Assert.IsFalse(card.ShowChevron, "Loaded search results must have a static header.");
+                Assert.IsNull(card.HeaderCommand, "Loaded search results must not expose a toggle command.");
+                Assert.IsFalse(card.FindControl<Button>("HeaderButton")!.IsHitTestVisible,
+                    "Loaded search results must not react to header clicks.");
+                card.FindControl<Button>("HeaderButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Tick();
+                Assert.IsTrue(section.IsExpanded, "Clicking a static search-result card must not toggle it.");
                 Assert.AreEqual("11.15.1.2318", section.Items.Single().Title);
                 fixture.Launcher.DownloadCatalogSearchQuery = "missing";
                 Tick();
@@ -219,6 +229,7 @@ public sealed class FrontendVersionSearchTest
                 Assert.IsTrue(card.IsVisible);
                 Assert.IsFalse(card.IsChevronExpanded);
                 Assert.IsTrue(card.ShowChevron);
+                Assert.IsNotNull(card.HeaderCommand);
             }
             finally
             {
@@ -459,6 +470,9 @@ public sealed class FrontendVersionSearchTest
                 var groupCard = view.GetVisualDescendants().OfType<PclCard>()
                     .Single(card => ReferenceEquals(card.DataContext, section));
                 var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
+                var expandedContent = view.FindControl<Grid>("SectionExpandedContent")!;
+                var expandedScroll = view.FindControl<ScrollViewer>("SectionExpandedScroll")!;
+                var catalogExtras = view.FindControl<Control>("CatalogExtrasHost")!;
                 var outer = view.FindControl<ScrollViewer>("CatalogScrollViewer")!;
                 var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
 
@@ -472,6 +486,7 @@ public sealed class FrontendVersionSearchTest
 
                 Assert.IsTrue(groupCard.IsVisible);
                 Assert.IsTrue(sectionList.IsVisible);
+                Assert.IsTrue(catalogExtras.IsVisible, "Catalog extension extras must be visible on the normal catalog page.");
                 Assert.IsFalse(expanded.IsVisible);
                 Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
 
@@ -486,10 +501,31 @@ public sealed class FrontendVersionSearchTest
                 Assert.IsTrue(section.IsExpanded);
                 Assert.IsTrue(expanded.IsVisible, "Expanding a collapsible group must drill into the full-page host.");
                 Assert.IsFalse(sectionList.IsVisible, "The compact section list must be hidden while the group is expanded.");
+                Assert.IsFalse(catalogExtras.IsVisible, "Catalog extension extras must stay out of the full-page fill row.");
                 Assert.AreEqual(ScrollBarVisibility.Disabled, outer.VerticalScrollBarVisibility, "The outer page scroll must be disabled in fill mode.");
                 Assert.AreEqual(section.Title, expanded.Header);
+                Assert.AreSame(section, expandedContent.DataContext, "The expanded host content must bind to the drilled-in section.");
                 var list = view.FindControl<ItemsControl>("SectionExpandedList")!;
                 Assert.AreEqual(section.Items.Count, list.Items.Count);
+
+                var boundDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((!double.IsFinite(expandedScroll.MaxHeight)
+                        || expandedScroll.Extent.Height <= expandedScroll.Viewport.Height)
+                       && DateTime.UtcNow < boundDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(double.IsFinite(expandedScroll.MaxHeight),
+                    "The expanded list must get a finite height bound after the category list and description hide.");
+                var fillRowHeight = view.FindControl<Grid>("CatalogPageGrid")!.RowDefinitions[4].ActualHeight;
+                Assert.AreEqual(Math.Max(120d, fillRowHeight - 52d), expandedScroll.MaxHeight, 0.5,
+                    "The expanded list bound must account for the card header (40) and bottom padding (12).");
+                Assert.IsTrue(expandedScroll.Viewport.Height <= expandedScroll.MaxHeight + 0.5,
+                    "The expanded list viewport must stay within its bound.");
+                Assert.IsTrue(expandedScroll.Extent.Height > expandedScroll.Viewport.Height,
+                    "A long expanded list must scroll internally inside the full-page host.");
 
                 // The expanded host's chevron collapses the group back to the list. The
                 // section list is re-shown after the expanded host's exit animation, so
@@ -503,6 +539,8 @@ public sealed class FrontendVersionSearchTest
                     {
                         Assert.AreEqual(ScrollBarVisibility.Disabled, outer.VerticalScrollBarVisibility,
                             "The expanded host must stay in fill mode while fading out.");
+                        Assert.IsFalse(catalogExtras.IsVisible,
+                            "Catalog extras must wait for the expanded host to finish its exit animation.");
                     }
 
                     await Task.Delay(16);
@@ -510,8 +548,159 @@ public sealed class FrontendVersionSearchTest
 
                 Assert.IsFalse(section.IsExpanded);
                 Assert.IsFalse(expanded.IsVisible);
+                Assert.IsTrue(catalogExtras.IsVisible, "Catalog extension extras must return after collapsing back to the list.");
                 Assert.IsTrue(sectionList.IsVisible, "Collapsing must restore the compact section list.");
                 Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public async Task LoaderCatalog_UnloadedExpandedGroupBindsLoadingStateAndLeavesDrillInWhenSearchNoLongerMatches()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            var pending = new TaskCompletionSource<IReadOnlyList<DownloadCatalogEntryViewModel>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var section = new DownloadCatalogSectionViewModel(
+                "1.20.1",
+                [],
+                isCollapsible: true,
+                isExpanded: false,
+                loadEntriesAsync: _ => pending.Task);
+            launcher.DownloadCatalogSections.Add(section);
+            launcher.DownloadCatalogSections.Add(new DownloadCatalogSectionViewModel(
+                "Other", [CreateEntry("Other", "Stable")], isCollapsible: true, isExpanded: false));
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var groupCard = view.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                ClickHeader(groupCard);
+                var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
+                var expandedContent = view.FindControl<Grid>("SectionExpandedContent")!;
+                var expandedScroll = view.FindControl<ScrollViewer>("SectionExpandedScroll")!;
+                var expandedLoading = view.FindControl<PclLoading>("SectionExpandedLoading")!;
+                var expandDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!expanded.IsVisible && DateTime.UtcNow < expandDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(section.IsLoading);
+                Assert.IsTrue(expanded.IsVisible);
+                Assert.AreSame(section, expandedContent.DataContext);
+                Assert.IsTrue(expandedLoading.IsVisible, "The loading card must appear while the expanded section fetches.");
+                Assert.AreEqual(section.LoadingText, expandedLoading.Text);
+                Assert.IsFalse(expandedScroll.IsVisible, "The expanded list must stay hidden while it has no items.");
+
+                launcher.DownloadCatalogSearchQuery = "does-not-match";
+                var leaveDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((expanded.IsVisible || !sectionList.IsVisible) && DateTime.UtcNow < leaveDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsFalse(section.IsSearchMatch);
+                Assert.IsFalse(expanded.IsVisible, "A still-loading expanded group must leave drill-in when it no longer matches the search.");
+                Assert.IsTrue(sectionList.IsVisible);
+                Assert.AreEqual(ScrollBarVisibility.Auto, view.FindControl<ScrollViewer>("CatalogScrollViewer")!.VerticalScrollBarVisibility);
+
+                pending.SetResult([CreateEntry("Late", "Stable")]);
+                var loadDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (section.IsLoading && DateTime.UtcNow < loadDeadline)
+                {
+                    await Task.Delay(10);
+                }
+
+                Assert.IsFalse(section.IsLoading);
+                Assert.IsFalse(expanded.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public async Task LoaderCatalog_LoadingHidesSectionListAndExtrasAndRestoresThem()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            launcher.DownloadCatalogSections.Add(new DownloadCatalogSectionViewModel(
+                "1.20.1",
+                [CreateEntry("Forge 1", "Recommended")],
+                isCollapsible: true,
+                isExpanded: false));
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var catalogExtras = view.FindControl<Control>("CatalogExtrasHost")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((!sectionList.IsVisible || !catalogExtras.IsVisible) && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(sectionList.IsVisible);
+                Assert.IsTrue(catalogExtras.IsVisible);
+
+                var setLoading = typeof(LauncherViewModel).GetMethod(
+                    "SetDownloadCatalogLoading",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!;
+                setLoading.Invoke(launcher, [true]);
+                var loadingDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((sectionList.IsVisible || catalogExtras.IsVisible) && DateTime.UtcNow < loadingDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsFalse(sectionList.IsVisible, "Loading must hide the section list even when no loading card is active.");
+                Assert.IsFalse(catalogExtras.IsVisible, "Loading must hide catalog extension extras.");
+
+                setLoading.Invoke(launcher, [false]);
+                var restoreDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((!sectionList.IsVisible || !catalogExtras.IsVisible) && DateTime.UtcNow < restoreDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(sectionList.IsVisible);
+                Assert.IsTrue(catalogExtras.IsVisible);
             }
             finally
             {
