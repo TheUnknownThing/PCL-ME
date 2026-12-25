@@ -117,24 +117,21 @@
     <Grid>
       <StackPanel Margin="25,25,25,10" Spacing="15">
         <StackPanel IsVisible="{Binding ShowGameLogSurface}" Spacing="14">
-          <WrapPanel>
+          <WrapPanel ItemSpacing="10" LineSpacing="10">
             <ui:PclButton
                 MinWidth="92"
                 Height="35"
-                Margin="0,0,10,0"
                 ColorType="Highlight"
                 Command="{Binding RefreshGameLogCommand}"
                 Text="{Binding GameLogRefreshButtonText}" />
             <ui:PclButton
                 MinWidth="92"
                 Height="35"
-                Margin="0,0,10,0"
                 Command="{Binding ExportLogCommand}"
                 Text="{Binding GameLogExportButtonText}" />
             <ui:PclButton
                 MinWidth="120"
                 Height="35"
-                Margin="0,0,10,0"
                 Command="{Binding OpenLogDirectoryCommand}"
                 Text="{Binding GameLogOpenDirectoryButtonText}" />
             <ui:PclButton
@@ -455,13 +452,12 @@
                         ItemsSource="{Binding CommunityProjectVersionFilterButtons}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                          <WrapPanel />
+                          <WrapPanel ItemSpacing="4" LineSpacing="4" />
                         </ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
                           <ui:PclRadioButton
-                              Margin="2,0,2,0"
                               Command="{Binding Command}"
                               IsChecked="{Binding IsChecked}"
                               Text="{Binding Text}" />
@@ -484,13 +480,12 @@
                         ItemsSource="{Binding CommunityProjectLoaderFilterButtons}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                          <WrapPanel />
+                          <WrapPanel ItemSpacing="4" LineSpacing="4" />
                         </ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
                           <ui:PclRadioButton
-                              Margin="2,0,2,0"
                               Command="{Binding Command}"
                               IsChecked="{Binding IsChecked}"
                               Text="{Binding Text}" />

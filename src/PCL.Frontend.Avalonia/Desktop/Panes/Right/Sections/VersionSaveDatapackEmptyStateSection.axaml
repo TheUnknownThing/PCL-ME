@@ -21,21 +21,18 @@
             Text="{Binding VersionSaveDatapackEmptyDescription}"
             TextAlignment="Center"
             TextWrapping="Wrap" />
-        <WrapPanel HorizontalAlignment="Center">
+        <WrapPanel HorizontalAlignment="Center" ItemSpacing="10" LineSpacing="10">
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding InstallVersionSaveDatapackFromFileCommand}"
               ColorType="Highlight"
               Text="{Binding VersionSaveDatapackInstallFromFileText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding DownloadVersionSaveDatapackCommand}"
               Text="{Binding VersionSaveDatapackDownloadNewText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding OpenVersionSaveDatapackFolderCommand}"
               Text="{Binding VersionSaveDatapackOpenFolderText}" />
         </WrapPanel>

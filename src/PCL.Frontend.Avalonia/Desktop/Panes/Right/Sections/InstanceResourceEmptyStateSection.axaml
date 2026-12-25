@@ -21,34 +21,29 @@
             Text="{Binding InstanceResourceEmptyDescription}"
             TextAlignment="Center"
             TextWrapping="Wrap" />
-        <WrapPanel HorizontalAlignment="Center">
+        <WrapPanel HorizontalAlignment="Center" ItemSpacing="10" LineSpacing="10">
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding InstallInstanceResourceFromFileCommand}"
               ColorType="Highlight"
               IsVisible="{Binding ShowInstanceResourceEmptyInstallActions}"
               Text="{Binding InstanceResourceInstallFromFileInEmptyStateText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding DownloadInstanceResourceCommand}"
               Text="{Binding InstanceResourceEmptyDownloadButtonText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding OpenInstanceResourceFolderCommand}"
               IsVisible="{Binding ShowInstanceResourceEmptyInstallActions}"
               Text="{Binding InstanceResourceOpenFolderText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding RefreshInstanceResourceCommand}"
               IsVisible="{Binding ShowInstanceResourceEmptyInstallActions}"
               Text="{Binding InstanceResourceRefreshText}" />
           <ui:PclButton
               MinWidth="130"
-              Margin="5,0"
               Command="{Binding VersionSelectCommand}"
               IsVisible="{Binding ShowInstanceResourceInstanceSelectAction}"
               Text="{Binding InstanceResourceInstanceSelectText}" />

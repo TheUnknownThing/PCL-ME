@@ -78,6 +78,8 @@
           <WrapPanel
               Grid.Row="1"
               Margin="5,14,5,5"
+              ItemSpacing="4"
+              LineSpacing="4"
               HorizontalAlignment="Center">
             <ui:PclIconTextButton
                 x:Name="SelectionSelectAllButton"

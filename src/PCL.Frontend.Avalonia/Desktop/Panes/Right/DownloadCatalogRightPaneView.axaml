@@ -51,13 +51,12 @@
               <ItemsControl ItemsSource="{Binding DownloadCatalogIntroActions}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="20" LineSpacing="12" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <ui:PclButton
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding Command}"
                         ColorType="{Binding ColorType}"
