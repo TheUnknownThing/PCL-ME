@@ -22,6 +22,21 @@ internal sealed partial class LauncherViewModel
 
     public bool ShowLaunchInstanceManagementButtons => FrontendUiVisibilityService.ShouldShowLaunchInstanceManagement(GetUiVisibilityPreferences());
 
+    public bool IsSelectedInstanceServer => _instanceComposition?.Selection is { HasSelection: true, IsServer: true };
+
+    public bool ShowClientInstanceSetupSections => !IsSelectedInstanceServer;
+
+    public bool ShowLaunchHomepageContent => !IsSelectedInstanceServer;
+
+    public bool ShowInstanceOverviewModsFolderShortcut =>
+        !IsSelectedInstanceServer
+        || _instanceComposition?.Selection.IsModable == true
+        || _instanceComposition?.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Paper;
+
+    internal bool IsDownloadServerVisible => FrontendUiVisibilityService.IsRouteVisible(
+        new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadServer),
+        GetUiVisibilityPreferences());
+
     private void OpenSelectedInstanceSetup()
     {
         if (!HasSelectedInstance)
@@ -36,12 +51,18 @@ internal sealed partial class LauncherViewModel
 
     private FrontendUiVisibilityPreferences GetUiVisibilityPreferences()
     {
-        return FrontendUiVisibilityService.BuildPreferences(_setupComposition.Ui, _showHiddenItemsOverride, IgnoreQuiltLoader);
+        return FrontendUiVisibilityService.BuildPreferences(
+            _setupComposition.Ui,
+            _showHiddenItemsOverride,
+            IgnoreQuiltLoader,
+            isServerInstance: IsSelectedInstanceServer,
+            isServerModable: IsSelectedInstanceServer && _instanceComposition?.Selection.IsModable == true);
     }
 
     public void ToggleHiddenItemsOverride()
     {
         _showHiddenItemsOverride = !_showHiddenItemsOverride;
+        ReloadToolsComposition();
         RefreshLauncherState(_showHiddenItemsOverride ? "Feature hiding has been temporarily disabled." : "Feature hiding has been re-enabled.");
         RaiseUiVisibilityProperties();
     }
@@ -55,5 +76,11 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(UiFeatureHiddenCardHeader));
         RaisePropertyChanged(nameof(ShowLaunchInstanceManagementButtons));
         RaisePropertyChanged(nameof(ShowInstanceResourceCheckButton));
+        RaisePropertyChanged(nameof(IsSelectedInstanceServer));
+        RaisePropertyChanged(nameof(ShowClientInstanceSetupSections));
+        RaisePropertyChanged(nameof(ShowLaunchHomepageContent));
+        RaisePropertyChanged(nameof(ShowInstanceOverviewModsFolderShortcut));
+        RefreshVisibleToolboxActions();
+        ExtensionSession?.RefreshLocations();
     }
 }

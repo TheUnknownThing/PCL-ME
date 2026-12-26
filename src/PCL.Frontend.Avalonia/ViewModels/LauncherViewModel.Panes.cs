@@ -199,6 +199,7 @@ internal sealed partial class LauncherViewModel
         return _currentRoute.Subpage switch
         {
             LauncherFrontendSubpageKey.DownloadInstall => CreateRightPaneDescriptor(StandardRightPaneKind.DownloadInstall, StandardRightPaneGroup.DownloadInstall, "download-install", usesCompatibilityView: false),
+            LauncherFrontendSubpageKey.DownloadServer => CreateRightPaneDescriptor(StandardRightPaneKind.DownloadServer, StandardRightPaneGroup.DownloadInstall, "download-server", usesCompatibilityView: false),
             LauncherFrontendSubpageKey.DownloadClient => CreateRightPaneDescriptor(StandardRightPaneKind.DownloadInstall, StandardRightPaneGroup.DownloadInstall, "download-client-install", usesCompatibilityView: false),
             LauncherFrontendSubpageKey.DownloadOptiFine
                 or LauncherFrontendSubpageKey.DownloadForge

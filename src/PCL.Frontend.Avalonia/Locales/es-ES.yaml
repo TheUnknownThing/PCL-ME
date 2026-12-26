@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "Extensiones"
         summary: "Gestiona las funciones opcionales, los ajustes y los paquetes de extensiones."
+      download_server:
+        title: Instalar servidor
+        summary: Descarga o importa un servidor dedicado de Minecraft en tu lista de instancias.
       setup_launcher_misc:
         title: Varios
         summary: Ajustar comportamientos varios del lanzador.
@@ -593,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: Rara vez usado
       regular: Regular
+      servers: Servidores
     left:
       folders: Carpetas
       shortcuts: Accesos directos
@@ -639,6 +643,9 @@ shell:
         pick_title: Seleccionar archivo Modpack
         task_queued: "Tarea en cola: {task}"
         title: Importar paquete de modificaciones
+      import_server:
+        description: Importa un JAR de servidor existente o una carpeta Forge/NeoForge.
+        title: Importar servidor
       trash:
         description: Abrir la papelera o papelera de reciclaje del sistema.
         title: Papelera de reciclaje
@@ -650,6 +657,7 @@ shell:
       favorite: Favorito
       hidden: Oculto
       rarely_used: Rara vez usado
+      server: Servidor
     tasks:
       install_modpack: "Instalación de Modpack: {name}"
   task_manager:
@@ -856,7 +864,136 @@ shell:
             message: PCL ya ha iniciado el juego {count} veces para ti.
             title: Recuento de lanzamientos
             tooltip: Muestra cuántas veces el lanzador ha iniciado el juego.
+          quick_server:
+            title: Servidor rápido
+            tooltip: Abrir el gestor de servidor local de Minecraft en un clic.
         unsupported: Esta acción de la caja de herramientas aún no es compatible con la interfaz de Avalonia.
+    server:
+      cards:
+        create: Descargar e instalar servidor
+        import: Importar servidor existente
+        manage: Control del servidor
+        console: Consola del servidor en vivo
+        settings: Configuración del servidor
+      create:
+        description: Descarga un núcleo Vanilla, Paper o Fabric directamente en tu carpeta de juego como instancia de servidor.
+        import_description: Importa un JAR de servidor o vincula una carpeta de servidor existente (incluido Forge/NeoForge) sin copiar los mundos.
+        name_label: Nombre del servidor
+        name_default: Servidor de Minecraft
+        core_label: Núcleo del servidor
+        version_label: Versión
+        port_label: Puerto
+        memory_label: Memoria máx. (MB)
+        level_name_label: Carpeta del mundo (level-name)
+        online_mode_label: Autenticación en línea (online-mode)
+        eula_label: Acepto el CLUF de Minecraft (https://aka.ms/MinecraftEULA)
+        install_only_button: Instalar servidor
+        start_button: Instalar e iniciar
+        import_jar_button: Importar JAR
+        import_folder_button: Importar carpeta
+      cores:
+        vanilla: Vanilla
+        paper: Paper
+        fabric: Fabric
+        custom_jar: JAR personalizado
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: Servidor actual
+        local_address_label: Dirección local
+        lan_address_label: Dirección LAN
+        lan_unavailable: No detectada
+        start_button: Iniciar servidor
+        stop_button: Detener servidor
+        force_stop_button: Forzar detención
+        restart_button: Reiniciar
+        rename_button: Renombrar
+        join_client_button: Iniciar y unirse
+        copy_address_button: Copiar dirección
+        open_folder_button: Abrir carpeta
+        open_world_button: Carpeta del mundo
+        export_script_button: Exportar script
+        delete_button: Eliminar
+        background_running_banner: "El servidor local '{name}' se está ejecutando en segundo plano."
+        switch_to_running_button: Abrir consola
+      status:
+        stopped: Detenido
+        preparing: Preparando
+        starting: Iniciando
+        running: En ejecución
+        stopping: Deteniendo
+        faulted: Error
+      console:
+        empty: La salida de la consola aparecerá aquí cuando se inicie el servidor.
+        command_watermark: Escribe un comando del servidor (ej. list, op Steve, sin /)...
+        send_button: Enviar
+        clear_button: Limpiar
+        view_diagnostics_button: Ver fallos / registros
+        export_diagnostics_button: Exportar diagnóstico (.zip)
+      settings:
+        java_label: Entorno Java
+        java_auto: Automático (según versión de Minecraft)
+        port_label: Puerto
+        memory_label: Memoria (MB)
+        max_players_label: Jugadores máx.
+        gamemode_label: Modo de juego
+        difficulty_label: Dificultad
+        level_name_label: Carpeta del mundo (level-name)
+        motd_label: MOTD del servidor
+        jvm_args_label: Argumentos JVM extra
+        online_mode_label: Autenticación en línea (online-mode)
+        eula_label: Aceptar CLUF de Minecraft (eula=true)
+        save_button: Guardar ajustes
+      gamemodes:
+        survival: Supervivencia
+        creative: Creativo
+        adventure: Aventura
+        spectator: Espectador
+      difficulties:
+        peaceful: Pacífico
+        easy: Fácil
+        normal: Normal
+        hard: Difícil
+      dialogs:
+        eula:
+          title: Aceptar CLUF de Minecraft
+          message: Para ejecutar un servidor dedicado de Minecraft debes aceptar el CLUF de Minecraft (https://aka.ms/MinecraftEULA). Confirma para escribir eula=true y continuar.
+          accept_button: Aceptar y continuar
+        missing_java:
+          title: Se requiere Java compatible
+          message: No se encontró un entorno Java compatible con Minecraft {mc_version}. ¿Deseas descargar y configurar Java {java_version} automáticamente?
+          download_button: Descargar Java {java_version}
+        delete:
+          title: Eliminar servidor
+          message: ¿Eliminar el servidor '{name}'? Los archivos gestionados en {path} se borrarán (las carpetas externas importadas solo se desvincularán).
+        rename:
+          title: Renombrar servidor
+          prompt: Introduce un nuevo nombre visible para esta instancia de servidor.
+        import_jar_title: Seleccionar JAR del servidor
+        import_folder_title: Seleccionar carpeta del servidor
+        pick_client_prompt: Elige una instancia cliente de Minecraft para iniciar y conectarte a este servidor local.
+      diagnostics:
+        banner_text: 'Fallo o cierre inesperado detectado: {headline}'
+        dialog_title: 'Diagnóstico del servidor — {name}'
+        empty: Aún no se encontraron informes de fallos ni archivos de registro para este servidor.
+      messages:
+        created: Servidor '{name}' creado.
+        imported: Servidor '{name}' importado.
+        saved: Configuración guardada para '{name}'.
+        renamed: "Servidor renombrado a '{name}'."
+        restarting: Reiniciando servidor '{name}'...
+        script_exported: 'Script de inicio generado: {path}'
+        diagnostics_exported: 'Paquete de diagnóstico exportado: {path}'
+        address_copied: 'Dirección copiada: {address}'
+        started: Iniciando servidor '{name}'...
+        ready: ¡El servidor está listo en {address}!
+        port_bind_failed: El puerto {port} ya está en uso. Cambia el puerto e inténtalo de nuevo.
+        stopped: Servidor '{name}' detenido.
+        deleted: Servidor '{name}' eliminado.
+        another_running: El servidor '{name}' ya está en ejecución. Detenlo primero.
+        no_client_instance: Selecciona o instala primero una instancia cliente de Minecraft.
+        stop_before_modify: Detén el servidor en ejecución antes de renombrar o eliminar esta instancia.
+      tasks:
+        download_core_title: Descargar servidor {core} ({version})
   startup:
     migration_warnings:
       title: Error en la migración de configuración
@@ -1769,6 +1906,7 @@ setup:
         setup_update: Actualización de software
         tools: Herramientas
         tools_help: Ayuda
+        download_server: Descarga de servidor
         tools_test: Caja de herramientas
       reactions:
         hidden: Oculto {title}.

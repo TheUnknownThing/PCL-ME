@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using fNbt;
 using PCL.Core.App.Configuration.Storage;
 using PCL.Core.Minecraft;
+using PCL.Core.Minecraft.Server;
 using PCL.Frontend.Avalonia.Models;
 
 namespace PCL.Frontend.Avalonia.Workflows;
@@ -60,6 +61,20 @@ internal static partial class FrontendInstanceCompositionService
         }
 
         var instanceConfig = FrontendRuntimePaths.OpenInstanceConfigProvider(instanceDirectory);
+        if (FrontendServerStorageService.TryLoadServerInstance(instanceDirectory) is { } serverProfile)
+        {
+            return ComposeServerInstance(
+                launcherDirectory,
+                resolvedInstanceName,
+                instanceDirectory,
+                serverProfile,
+                sharedConfig,
+                localConfig,
+                instanceConfig,
+                loadMode,
+                i18n);
+        }
+
         var manifestSummary = ReadManifestSummary(launcherDirectory, resolvedInstanceName);
         var isIndie = ResolveIsolationEnabled(localConfig, instanceConfig, manifestSummary);
         var indieDirectory = isIndie ? instanceDirectory : launcherDirectory;
@@ -200,6 +215,60 @@ internal static partial class FrontendInstanceCompositionService
             new FrontendInstanceServerState([]),
             new FrontendInstanceResourceState([]),
             new FrontendInstanceResourceState([]),
+            new FrontendInstanceResourceState([]),
+            new FrontendInstanceResourceState([]),
+            new FrontendInstanceResourceState([]));
+    }
+
+    private static FrontendInstanceComposition ComposeServerInstance(
+        string launcherDirectory,
+        string resolvedInstanceName,
+        string instanceDirectory,
+        FrontendServerProfile serverProfile,
+        JsonFileProvider sharedConfig,
+        YamlFileProvider localConfig,
+        YamlFileProvider instanceConfig,
+        LoadMode loadMode,
+        II18nService? i18n)
+    {
+        var workingDirectory = serverProfile.Metadata.DirectoryPath;
+        var isModable = serverProfile.Metadata.CoreKind is MinecraftServerCoreKind.Fabric
+            or MinecraftServerCoreKind.ForgeArgs
+            or MinecraftServerCoreKind.CustomJar;
+        var selection = new FrontendInstanceSelectionState(
+            HasSelection: true,
+            InstanceName: resolvedInstanceName,
+            InstanceDirectory: instanceDirectory,
+            IndieDirectory: workingDirectory,
+            LauncherDirectory: launcherDirectory,
+            IsIndie: true,
+            IsModable: isModable,
+            HasLabyMod: false,
+            VanillaVersion: serverProfile.Metadata.MinecraftVersion,
+            IsServer: true,
+            ServerCoreKind: serverProfile.Metadata.CoreKind);
+
+        var emptyManifestSummary = ReadManifestSummary(launcherDirectory, resolvedInstanceName);
+        var javaEntries = ParseJavaEntries(ReadValue(localConfig, "LaunchArgumentJavaUser", "[]"));
+        var setupState = BuildSetupState(selection, emptyManifestSummary, sharedConfig, localConfig, instanceConfig, javaEntries, i18n);
+        var modEntries = isModable && loadMode == LoadMode.Full
+            ? BuildResourceEntries(selection, ResourceKind.Mods, i18n)
+            : [];
+        var disabledModEntries = isModable && loadMode == LoadMode.Full
+            ? BuildResourceEntries(selection, ResourceKind.DisabledMods, i18n)
+            : [];
+
+        return new FrontendInstanceComposition(
+            selection,
+            BuildServerOverviewState(selection, serverProfile, instanceConfig, i18n),
+            setupState,
+            CreatePlaceholderExportState(selection, emptyManifestSummary),
+            BuildInstallState(selection, emptyManifestSummary, i18n),
+            new FrontendInstanceContentState(BuildWorldEntries(selection, i18n)),
+            new FrontendInstanceScreenshotState([]),
+            new FrontendInstanceServerState([]),
+            new FrontendInstanceResourceState(modEntries),
+            new FrontendInstanceResourceState(disabledModEntries),
             new FrontendInstanceResourceState([]),
             new FrontendInstanceResourceState([]),
             new FrontendInstanceResourceState([]));

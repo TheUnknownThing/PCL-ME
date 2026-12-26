@@ -17,6 +17,13 @@ internal sealed partial class FrontendExtensionSession
         { CloseWorkspace(); _shell.LaunchSelectedInstance(); return ValueTask.CompletedTask; }, () => CanInteract && _launcher.LaunchCommand.CanExecute(null)));
         _hostRegistrations.Add(Host.RegisterHostCommand(new() { Id = "pcl.extensions.manage", Title = T("title"), TitleKey = "extensions.title" }, _ =>
         { ShowManager(); return ValueTask.CompletedTask; }, () => CanInteract));
+        _hostRegistrations.Add(Host.RegisterHostCommand(new()
+        {
+            Id = "pcl.download.server",
+            Title = _text.T("shell.navigation.subpages.download_server.title"),
+            TitleKey = "shell.navigation.subpages.download_server.title",
+            Keywords = ["server", "host", "dedicated", "paper", "fabric", "vanilla"]
+        }, _ => NavigateAsync("Download/DownloadServer", cancellationToken: _), () => CanInteract && _launcher.IsDownloadServerVisible));
         _hostRegistrations.Add(Host.RegisterHostCommand(new() { Id = "pcl.launcher.quit", Title = _text.T("desktop.actions.quit"), TitleKey = "desktop.actions.quit" }, _ =>
         { _shell.Quit(); return ValueTask.CompletedTask; }));
         _hostRegistrations.Add(Host.RegisterHostSearch("pcl.launcher.commands", async (query, token) =>
@@ -24,7 +31,7 @@ internal sealed partial class FrontendExtensionSession
             IReadOnlyList<ExtensionSearchResult> result = [];
             await DispatchAsync(() =>
             {
-                result = Host.Commands.Where(command => command.CanExecute && command.Definition.Id != "pcl.global-search.open" && command.Definition.Id != "pcl.extensions.manage").Select(command =>
+                result = Host.Commands.Where(command => command.CanExecute && command.Definition.Id is not ("pcl.global-search.open" or "pcl.extensions.manage" or "pcl.download.server")).Select(command =>
                 {
                     var title = command.Definition.TitleKey is { } key
                         ? command.OwnerId is { } owner ? Host.Get(owner).Text.Get(key, command.Definition.Title) : _text.T(key)

@@ -227,7 +227,7 @@ internal sealed partial class LauncherViewModel
 
         RefreshHeadPreviewFromSelection(addActivity: false);
 
-        ReplaceItems(ToolboxActions, testState.ToolboxActions.Select(CreateToolboxAction));
+        RefreshVisibleToolboxActions(testState.ToolboxActions);
         InitializeMinecraftServerQuerySurface();
     }
 

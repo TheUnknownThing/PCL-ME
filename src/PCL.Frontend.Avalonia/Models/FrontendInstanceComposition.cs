@@ -24,7 +24,9 @@ internal sealed record FrontendInstanceSelectionState(
     bool IsIndie,
     bool IsModable,
     bool HasLabyMod,
-    string VanillaVersion);
+    string VanillaVersion,
+    bool IsServer = false,
+    PCL.Core.Minecraft.Server.MinecraftServerCoreKind ServerCoreKind = PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Vanilla);
 
 internal sealed record FrontendInstanceOverviewState(
     string Name,

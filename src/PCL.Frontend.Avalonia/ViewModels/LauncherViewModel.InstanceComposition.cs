@@ -109,6 +109,9 @@ internal sealed partial class LauncherViewModel
         {
             _suppressInstancePersistence = false;
         }
+
+        SyncSelectedServerInstanceFromComposition();
+        RaiseLaunchInstanceDisplayProperties();
     }
 
     private void ReloadInstanceComposition(bool reloadDependentCompositions = true, bool initializeAllSurfaces = true)

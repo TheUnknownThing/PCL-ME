@@ -13,21 +13,25 @@ internal static class FrontendToolsCompositionService
     private const string EnglishFallbackLocale = "en-US";
     private const string ChineseFallbackLocale = "zh-Hans";
 
-    public static FrontendToolsComposition Compose(FrontendRuntimePaths runtimePaths, II18nService i18n)
+    public static FrontendToolsComposition Compose(
+        FrontendRuntimePaths runtimePaths,
+        II18nService i18n,
+        bool forceShowHiddenItems = false)
     {
         ArgumentNullException.ThrowIfNull(i18n);
 
         var sharedConfig = runtimePaths.OpenSharedConfigProvider();
         return new FrontendToolsComposition(
             LoadHelpState(runtimePaths, i18n.Locale),
-            BuildTestState(sharedConfig, runtimePaths, i18n));
+            BuildTestState(sharedConfig, runtimePaths, i18n, forceShowHiddenItems));
     }
 
     public static FrontendToolsComposition ComposeActiveSurface(
         FrontendRuntimePaths runtimePaths,
         II18nService i18n,
         FrontendToolsComposition current,
-        LauncherFrontendSubpageKey subpage)
+        LauncherFrontendSubpageKey subpage,
+        bool forceShowHiddenItems = false)
     {
         ArgumentNullException.ThrowIfNull(i18n);
         ArgumentNullException.ThrowIfNull(current);
@@ -41,7 +45,7 @@ internal static class FrontendToolsCompositionService
             },
             LauncherFrontendSubpageKey.ToolsTest or LauncherFrontendSubpageKey.Default => current with
             {
-                Test = BuildTestState(sharedConfig, runtimePaths, i18n)
+                Test = BuildTestState(sharedConfig, runtimePaths, i18n, forceShowHiddenItems)
             },
             _ => current
         };
@@ -52,64 +56,90 @@ internal static class FrontendToolsCompositionService
         return BuildHelpState(runtimePaths, locale);
     }
 
-    private static FrontendToolsTestState BuildTestState(JsonFileProvider sharedConfig, FrontendRuntimePaths runtimePaths, II18nService i18n)
+    private static FrontendToolsTestState BuildTestState(
+        JsonFileProvider sharedConfig,
+        FrontendRuntimePaths runtimePaths,
+        II18nService i18n,
+        bool forceShowHiddenItems = false)
     {
         var configuredFolder = ReadValue(sharedConfig, "CacheDownloadFolder", string.Empty).Trim();
         var downloadFolder = string.IsNullOrWhiteSpace(configuredFolder)
             ? Path.Combine(runtimePaths.DataDirectory, "MyDownload")
             : configuredFolder;
         var locale = i18n.Locale;
+        var localConfig = runtimePaths.OpenLocalConfigProvider();
+        var isDownloadServerHidden = !forceShowHiddenItems &&
+                                     ((localConfig.Exists("UiHiddenDownloadServer") && localConfig.Get<bool>("UiHiddenDownloadServer")) ||
+                                      (localConfig.Exists("UiHiddenPageDownload") && localConfig.Get<bool>("UiHiddenPageDownload")));
+
+        var toolboxActions = new List<FrontendToolboxActionDefinition>();
+        if (!isDownloadServerHidden)
+        {
+            toolboxActions.Add(
+                new FrontendToolboxActionDefinition(
+                    "quick-server",
+                    LocalizeToolboxTitle(locale, "Local Server", "一键开服", "一鍵開服"),
+                    LocalizeToolboxTooltip(
+                        locale,
+                        "Create, import, and start a local Minecraft dedicated server in one click.",
+                        "一键下载核心、配置环境并启动本地 Minecraft 服务器。",
+                        "一鍵下載核心、配置環境並啟動本地 Minecraft 伺服器。"),
+                    120,
+                    false));
+        }
+
+        toolboxActions.AddRange(
+        [
+            new FrontendToolboxActionDefinition(
+                "clear-rubbish",
+                LocalizeToolboxTitle(locale, "Clear Game Junk", "Clear game junk", "Clear game junk"),
+                LocalizeToolboxTooltip(
+                    locale,
+                    "Clean PCL cache, Minecraft logs, crash reports, and other junk files.",
+                    "Clean PCL cache, Minecraft logs, crash reports, and other junk files.",
+                    "Clean PCL cache, Minecraft logs, crash reports, and other junk files."),
+                120,
+                false),
+            new FrontendToolboxActionDefinition(
+                "daily-luck",
+                LocalizeToolboxTitle(locale, "Today's Luck", "Today's luck", "Today's luck"),
+                LocalizeToolboxTooltip(
+                    locale,
+                    "Check today's luck score.",
+                    "Check today's luck score.",
+                    "Check today's luck score."),
+                100,
+                false),
+            new FrontendToolboxActionDefinition(
+                "crash-test",
+                i18n.T("shell.tools.test.toolbox.actions.crash_test.title"),
+                i18n.T("shell.tools.test.toolbox.actions.crash_test.tooltip"),
+                100,
+                true),
+            new FrontendToolboxActionDefinition(
+                "create-shortcut",
+                LocalizeToolboxTitle(locale, "Create Shortcut", "Create shortcut", "Create shortcut"),
+                LocalizeToolboxTooltip(
+                    locale,
+                    "Create a shortcut that points to the PCL-ME executable.",
+                    "Create a shortcut that points to the PCL-ME executable.",
+                    "Create a shortcut that points to the PCL-ME executable."),
+                120,
+                false),
+            new FrontendToolboxActionDefinition(
+                "launch-count",
+                LocalizeToolboxTitle(locale, "Launch Count", "Launch count", "Launch count"),
+                LocalizeToolboxTooltip(
+                    locale,
+                    "See how many times PCL has started the game for you.",
+                    "See how many times PCL has started the game for you.",
+                    "See how many times PCL has started the game for you."),
+                120,
+                false)
+        ]);
 
         return new FrontendToolsTestState(
-            ToolboxActions:
-            [
-                new FrontendToolboxActionDefinition(
-                    "clear-rubbish",
-                    LocalizeToolboxTitle(locale, "Clear Game Junk", "Clear game junk", "Clear game junk"),
-                    LocalizeToolboxTooltip(
-                        locale,
-                        "Clean PCL cache, Minecraft logs, crash reports, and other junk files.",
-                        "Clean PCL cache, Minecraft logs, crash reports, and other junk files.",
-                        "Clean PCL cache, Minecraft logs, crash reports, and other junk files."),
-                    120,
-                    false),
-                new FrontendToolboxActionDefinition(
-                    "daily-luck",
-                    LocalizeToolboxTitle(locale, "Today's Luck", "Today's luck", "Today's luck"),
-                    LocalizeToolboxTooltip(
-                        locale,
-                        "Check today's luck score.",
-                        "Check today's luck score.",
-                        "Check today's luck score."),
-                    100,
-                    false),
-                new FrontendToolboxActionDefinition(
-                    "crash-test",
-                    i18n.T("shell.tools.test.toolbox.actions.crash_test.title"),
-                    i18n.T("shell.tools.test.toolbox.actions.crash_test.tooltip"),
-                    100,
-                    true),
-                new FrontendToolboxActionDefinition(
-                    "create-shortcut",
-                    LocalizeToolboxTitle(locale, "Create Shortcut", "Create shortcut", "Create shortcut"),
-                    LocalizeToolboxTooltip(
-                        locale,
-                        "Create a shortcut that points to the PCL-ME executable.",
-                        "Create a shortcut that points to the PCL-ME executable.",
-                        "Create a shortcut that points to the PCL-ME executable."),
-                    120,
-                    false),
-                new FrontendToolboxActionDefinition(
-                    "launch-count",
-                    LocalizeToolboxTitle(locale, "Launch Count", "Launch count", "Launch count"),
-                    LocalizeToolboxTooltip(
-                        locale,
-                        "See how many times PCL has started the game for you.",
-                        "See how many times PCL has started the game for you.",
-                        "See how many times PCL has started the game for you."),
-                    120,
-                    false)
-            ],
+            ToolboxActions: toolboxActions,
             DownloadUrl: string.Empty,
             DownloadUserAgent: ReadValue(sharedConfig, "ToolDownloadCustomUserAgent", string.Empty),
             DownloadFolder: downloadFolder,

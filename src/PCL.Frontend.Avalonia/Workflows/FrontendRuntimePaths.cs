@@ -96,6 +96,7 @@ internal sealed record FrontendRuntimePaths(
         }
 
         return FrontendVersionManifestPathResolver.ResolveManifestPathFromInstanceDirectory(normalizedDirectory, instanceName) is not null
+               || FrontendServerStorageService.IsServerInstanceDirectory(normalizedDirectory)
                || File.Exists(Path.Combine(normalizedDirectory, $"{instanceName}.jar"))
                || File.Exists(Path.Combine(normalizedDirectory, "PCL", "config.v1.yml"))
                || File.Exists(Path.Combine(normalizedDirectory, "PCL", "setup.ini"))

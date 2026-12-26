@@ -19,6 +19,7 @@ internal static class FrontendUiVisibilityService
     private const string HideSetupFeedbackKey = "UiHiddenSetupFeedback";
     private const string HideSetupLogKey = "UiHiddenSetupLog";
     private const string HideToolsTestKey = "UiHiddenToolsTest";
+    private const string HideDownloadServerKey = "UiHiddenDownloadServer";
     private const string HideToolsHelpKey = "UiHiddenToolsHelp";
     private const string HideVersionEditKey = "UiHiddenVersionEdit";
     private const string HideVersionExportKey = "UiHiddenVersionExport";
@@ -36,7 +37,9 @@ internal static class FrontendUiVisibilityService
     public static FrontendUiVisibilityPreferences BuildPreferences(
         FrontendSetupUiState uiState,
         bool forceShowHiddenItems,
-        bool hideQuiltLoader = false)
+        bool hideQuiltLoader = false,
+        bool isServerInstance = false,
+        bool isServerModable = false)
     {
         ArgumentNullException.ThrowIfNull(uiState);
 
@@ -47,7 +50,12 @@ internal static class FrontendUiVisibilityService
             .Where(key => !string.IsNullOrWhiteSpace(key))
             .ToImmutableHashSet(StringComparer.Ordinal);
 
-        return new FrontendUiVisibilityPreferences(forceShowHiddenItems, hiddenKeys, hideQuiltLoader);
+        return new FrontendUiVisibilityPreferences(
+            forceShowHiddenItems,
+            hiddenKeys,
+            hideQuiltLoader,
+            isServerInstance,
+            isServerModable);
     }
 
     public static bool ShouldShowFunctionHiddenCard(FrontendUiVisibilityPreferences preferences)
@@ -77,7 +85,7 @@ internal static class FrontendUiVisibilityService
 
         if (preferences.ForceShowHiddenItems || preferences.HiddenKeys.Count == 0)
         {
-            if (!preferences.HideQuiltLoader)
+            if (!preferences.HideQuiltLoader && !preferences.IsServerInstance)
             {
                 return navigation;
             }
@@ -135,6 +143,7 @@ internal static class FrontendUiVisibilityService
                 LauncherFrontendPageKey.Download,
                 preferences,
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadInstall),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadServer),
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadClient),
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadForge),
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadNeoForge),
@@ -165,7 +174,8 @@ internal static class FrontendUiVisibilityService
                 LauncherFrontendPageKey.Tools,
                 preferences,
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsTest),
-                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsLauncherHelp)),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsLauncherHelp),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsExtensions)),
             LauncherFrontendPageKey.InstanceSetup => ResolveFirstVisibleRouteForPage(
                 LauncherFrontendPageKey.InstanceSetup,
                 preferences,
@@ -220,6 +230,19 @@ internal static class FrontendUiVisibilityService
     {
         ArgumentNullException.ThrowIfNull(preferences);
 
+        if (route.Page == LauncherFrontendPageKey.InstanceSetup && preferences.IsServerInstance)
+        {
+            return route.Subpage switch
+            {
+                LauncherFrontendSubpageKey.VersionOverall => true,
+                LauncherFrontendSubpageKey.VersionSetup => true,
+                LauncherFrontendSubpageKey.VersionWorld => !preferences.IsHidden(HideVersionSaveKey),
+                LauncherFrontendSubpageKey.VersionMod or LauncherFrontendSubpageKey.VersionModDisabled =>
+                    preferences.IsServerModable && !preferences.IsHidden(HideVersionModKey),
+                _ => false
+            };
+        }
+
         if (preferences.ForceShowHiddenItems)
         {
             return true;
@@ -228,6 +251,7 @@ internal static class FrontendUiVisibilityService
         return route.Page switch
         {
             LauncherFrontendPageKey.Download => IsTopLevelPageVisible(route.Page, preferences)
+                                               && !(route.Subpage == LauncherFrontendSubpageKey.DownloadServer && preferences.IsHidden(HideDownloadServerKey))
                                                && FrontendLoaderVisibilityService.IsDownloadSubpageVisible(route.Subpage, preferences.HideQuiltLoader),
             LauncherFrontendPageKey.Setup => IsTopLevelPageVisible(route.Page, preferences) && !preferences.IsHidden(route.Subpage switch
             {
@@ -303,7 +327,9 @@ internal static class FrontendUiVisibilityService
 internal sealed record FrontendUiVisibilityPreferences(
     bool ForceShowHiddenItems,
     ImmutableHashSet<string> HiddenKeys,
-    bool HideQuiltLoader)
+    bool HideQuiltLoader,
+    bool IsServerInstance = false,
+    bool IsServerModable = false)
 {
     private static readonly ImmutableHashSet<string> FallbackHiddenKeySet = ImmutableHashSet<string>.Empty.WithComparer(StringComparer.Ordinal);
 

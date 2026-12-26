@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PCL.Frontend.Avalonia.Desktop.Panes.Right.InstanceOverviewRightPaneView"
     xmlns="https://github.com/avaloniaui"
+    xmlns:ui="clr-namespace:PCL.UI.Controls;assembly=PCL.UI"
     xmlns:extensions="clr-namespace:PCL.Frontend.Avalonia.Desktop.Extensions"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:PCL.Frontend.Avalonia.ViewModels"
@@ -15,6 +16,23 @@
       <extensions:ExtensionRegionHost Region="instance.overview.cards" />
       <sections:InstanceOverviewPersonalizationSection />
       <sections:InstanceOverviewShortcutsSection />
+      <ui:PclCard
+          Header="{Binding ToolsServerConsoleCardHeader}"
+          IsVisible="{Binding IsSelectedInstanceServer}"
+          ContentMargin="20,40,20,18">
+        <ui:PclCard.CardContent>
+          <WrapPanel ItemSpacing="20" LineSpacing="12">
+            <ui:PclButton
+                MinWidth="140"
+                Command="{Binding ViewToolsServerDiagnosticsCommand}"
+                Text="{Binding ToolsServerViewDiagnosticsButtonText}" />
+            <ui:PclButton
+                MinWidth="140"
+                Command="{Binding ExportToolsServerDiagnosticsCommand}"
+                Text="{Binding ToolsServerExportDiagnosticsButtonText}" />
+          </WrapPanel>
+        </ui:PclCard.CardContent>
+      </ui:PclCard>
       <sections:InstanceOverviewAdvancedActionsSection />
     </StackPanel>
   </ScrollViewer>

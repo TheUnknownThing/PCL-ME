@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using fNbt;
 using PCL.Core.App.Configuration.Storage;
 using PCL.Core.Minecraft;
+using PCL.Core.Minecraft.Server;
 using PCL.Frontend.Avalonia.Models;
 
 namespace PCL.Frontend.Avalonia.Workflows;
@@ -13,6 +14,11 @@ internal static partial class FrontendInstanceCompositionService
 {
     private static IReadOnlyList<FrontendInstanceDirectoryEntry> BuildWorldEntries(FrontendInstanceSelectionState selection, II18nService? i18n)
     {
+        if (selection.IsServer)
+        {
+            return BuildServerWorldEntries(selection, i18n);
+        }
+
         var savesDirectory = Path.Combine(selection.IndieDirectory, "saves");
         if (!Directory.Exists(savesDirectory))
         {
@@ -25,6 +31,56 @@ internal static partial class FrontendInstanceCompositionService
             .Select(directory => new FrontendInstanceDirectoryEntry(
                 directory.Name,
                 Text(i18n, "instance.content.world.summary", "Created: {created_at} • Modified: {modified_at}", ("created_at", directory.CreationTime.ToString("yyyy/MM/dd")), ("modified_at", directory.LastWriteTime.ToString("yyyy/MM/dd"))),
+                directory.FullName))
+            .ToArray();
+    }
+
+    private static IReadOnlyList<FrontendInstanceDirectoryEntry> BuildServerWorldEntries(
+        FrontendInstanceSelectionState selection,
+        II18nService? i18n)
+    {
+        if (string.IsNullOrWhiteSpace(selection.IndieDirectory) || !Directory.Exists(selection.IndieDirectory))
+        {
+            return [];
+        }
+
+        var serverProfile = FrontendServerStorageService.TryLoadServerInstance(selection.InstanceDirectory);
+        var configuredWorldDir = MinecraftServerPropertiesService.ResolveWorldDirectoryPath(
+            selection.IndieDirectory,
+            serverProfile?.Properties.LevelName);
+
+        var worldDirs = new List<DirectoryInfo>();
+        var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+        if (Directory.Exists(configuredWorldDir) && seen.Add(Path.GetFullPath(configuredWorldDir)))
+        {
+            worldDirs.Add(new DirectoryInfo(configuredWorldDir));
+        }
+
+        foreach (var candidate in Directory.EnumerateDirectories(selection.IndieDirectory, "*", SearchOption.TopDirectoryOnly))
+        {
+            var dirName = Path.GetFileName(candidate);
+            if (dirName.StartsWith('.') || string.Equals(dirName, "PCL", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (File.Exists(Path.Combine(candidate, "level.dat")) && seen.Add(Path.GetFullPath(candidate)))
+            {
+                worldDirs.Add(new DirectoryInfo(candidate));
+            }
+        }
+
+        return worldDirs
+            .OrderByDescending(directory => directory.LastWriteTimeUtc)
+            .Select(directory => new FrontendInstanceDirectoryEntry(
+                directory.Name,
+                Text(
+                    i18n,
+                    "instance.content.world.summary",
+                    "Created: {created_at} • Modified: {modified_at}",
+                    ("created_at", directory.CreationTime.ToString("yyyy/MM/dd")),
+                    ("modified_at", directory.LastWriteTime.ToString("yyyy/MM/dd"))),
                 directory.FullName))
             .ToArray();
     }

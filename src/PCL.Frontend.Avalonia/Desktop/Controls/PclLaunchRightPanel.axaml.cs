@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using PCL.UI.Animation;
@@ -52,7 +53,7 @@ internal sealed partial class PclLaunchRightPanel : UserControl
 
     private void OnLauncherPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LauncherViewModel.ShowLaunchAnnouncement))
+        if (e.PropertyName is nameof(LauncherViewModel.ShowLaunchAnnouncement) or nameof(LauncherViewModel.IsSelectedInstanceServer))
         {
             QueueLaunchAnnouncementSync();
         }
@@ -76,7 +77,7 @@ internal sealed partial class PclLaunchRightPanel : UserControl
 
     private void SyncLaunchAnnouncement()
     {
-        var shouldShow = _launcher?.ShowLaunchAnnouncement == true;
+        var shouldShow = _launcher is { ShowLaunchAnnouncement: true, IsSelectedInstanceServer: false };
         if (shouldShow == _isLaunchHintRendered)
         {
             return;
@@ -171,5 +172,31 @@ internal sealed partial class PclLaunchRightPanel : UserControl
 
         LaunchAnnouncementHost.Opacity = 1;
         transform.Y = 0;
+    }
+
+    private void ServerConsoleCommandTextBox_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        if (_launcher is { SendToolsServerCommandCommand: { } cmd } && cmd.CanExecute(null))
+        {
+            cmd.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void ServerLiveLogConsole_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.TextProperty && sender is TextBox console && !console.IsFocused)
+        {
+            var text = console.Text;
+            if (!string.IsNullOrEmpty(text))
+            {
+                console.CaretIndex = text.Length;
+            }
+        }
     }
 }
