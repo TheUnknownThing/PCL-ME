@@ -194,6 +194,16 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
 
     private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(DownloadCatalogSectionViewModel.IsExpanded)
+            && sender is DownloadCatalogSectionViewModel expandedSection
+            && expandedSection.IsExpanded
+            && expandedSection.IsCollapsible)
+        {
+            // Loader categories behave as an accordion: expanding one folds the
+            // previously expanded collapsible category. Static sections stay open.
+            CollapseOtherExpandedSections(expandedSection);
+        }
+
         if (e.PropertyName is nameof(DownloadCatalogSectionViewModel.IsExpanded)
             or nameof(DownloadCatalogSectionViewModel.CanCollapse)
             or nameof(DownloadCatalogSectionViewModel.HasLoadedItems)
@@ -205,6 +215,25 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             // the Minecraft version groups on the Auto Install page.
             ScheduleVisualStateSync();
             ScheduleFillModeSync();
+        }
+    }
+
+    private void CollapseOtherExpandedSections(DownloadCatalogSectionViewModel expandedSection)
+    {
+        var sections = _observedLauncher?.DownloadCatalogSections;
+        if (sections is null)
+        {
+            return;
+        }
+
+        foreach (var section in sections)
+        {
+            if (!ReferenceEquals(section, expandedSection)
+                && section.IsCollapsible
+                && section.IsExpanded)
+            {
+                section.IsExpanded = false;
+            }
         }
     }
 

@@ -352,6 +352,73 @@ public sealed class FrontendVersionSearchTest
     }
 
     [TestMethod]
+    public async Task LoaderCatalog_ExpandingGroupFoldsPreviouslyExpandedGroup()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            var first = new DownloadCatalogSectionViewModel(
+                "1.12.2 (4)",
+                Enumerable.Range(0, 4).Select(index => CreateEntry($"LiteLoader {index}", "Stable")).ToArray(),
+                isCollapsible: true,
+                isExpanded: false);
+            var second = new DownloadCatalogSectionViewModel(
+                "1.7.10 (3)",
+                Enumerable.Range(0, 3).Select(index => CreateEntry($"LiteLoader Legacy {index}", "Stable")).ToArray(),
+                isCollapsible: true,
+                isExpanded: false);
+            var staticSection = new DownloadCatalogSectionViewModel(
+                "Pinned",
+                [CreateEntry("Pinned entry", "Static")],
+                isCollapsible: false,
+                isExpanded: true);
+            launcher.DownloadCatalogSections.Add(first);
+            launcher.DownloadCatalogSections.Add(second);
+            launcher.DownloadCatalogSections.Add(staticSection);
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                PclCard CardFor(DownloadCatalogSectionViewModel section) => view.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+                var firstCard = CardFor(first);
+                var secondCard = CardFor(second);
+
+                ClickHeader(firstCard);
+                await Advance(150);
+                Assert.IsTrue(first.IsExpanded);
+                Assert.IsTrue(firstCard.IsChevronExpanded);
+
+                ClickHeader(secondCard);
+                await Advance(150);
+                Assert.IsTrue(second.IsExpanded, "The newly expanded group must stay open.");
+                Assert.IsTrue(secondCard.IsChevronExpanded);
+                Assert.IsFalse(first.IsExpanded, "Expanding another loader category must fold the previous one.");
+                Assert.IsFalse(firstCard.IsChevronExpanded);
+                Assert.IsTrue(staticSection.IsExpanded, "Non-collapsible sections must not be folded.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public async Task LoaderCatalog_DrillInHidesTheSectionListBeforeTheDescriptionCard()
     {
         await FrontendMotionTest.RunAsync(async () =>
