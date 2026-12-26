@@ -627,6 +627,100 @@ public sealed class FrontendVersionSearchTest
     }
 
     [TestMethod]
+    public async Task LoaderCatalog_ReturningFromDrillInRestoresTheExpandedCategoryPosition()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            var sections = new List<DownloadCatalogSectionViewModel>();
+            for (var index = 0; index < 12; index++)
+            {
+                var count = index == 4 ? 4 : 8;
+                var section = new DownloadCatalogSectionViewModel(
+                    $"1.{index}.1 ({count})",
+                    Enumerable.Range(0, count).Select(item => CreateEntry($"Version {index}-{item}", "Stable")).ToArray(),
+                    isCollapsible: true,
+                    isExpanded: false);
+                sections.Add(section);
+                launcher.DownloadCatalogSections.Add(section);
+            }
+
+            var small = sections[4];
+            var target = sections[9];
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
+                var outer = view.FindControl<ScrollViewer>("CatalogScrollViewer")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                PclCard CardFor(DownloadCatalogSectionViewModel section) => view.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+
+                ClickHeader(CardFor(small));
+                await Advance(350);
+                Assert.IsTrue(small.IsExpanded);
+                Assert.IsTrue(CardFor(small).IsChevronExpanded);
+
+                outer.UpdateLayout();
+                var targetCard = CardFor(target);
+                var targetTop = targetCard.TranslatePoint(default, outer)!.Value.Y;
+                outer.Offset = new Vector(0, outer.Offset.Y + targetTop - 90);
+                Tick();
+                await Advance(50);
+                targetTop = CardFor(target).TranslatePoint(default, outer)!.Value.Y;
+                var savedOffset = outer.Offset.Y;
+                Assert.IsTrue(savedOffset > 0, "The target category must be scrolled into the page before drilling in.");
+
+                ClickHeader(CardFor(target));
+                var expandDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!expanded.IsVisible && DateTime.UtcNow < expandDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsTrue(expanded.IsVisible);
+                Assert.IsFalse(small.IsExpanded, "Drilling into another category must fold the inline sibling.");
+
+                ClickHeader(expanded);
+                var collapseDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < collapseDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Tick();
+                Assert.IsFalse(expanded.IsVisible);
+                Assert.IsTrue(sectionList.IsVisible);
+                Assert.IsTrue(outer.Offset.Y > 0, "Returning from drill-in must not scroll the category list back to the top.");
+                var restoredTop = CardFor(target).TranslatePoint(default, outer)!.Value.Y;
+                Assert.AreEqual(targetTop, restoredTop, 1.5,
+                    "Returning from drill-in must restore the expanded category to the same viewport position.");
+                Assert.IsTrue(outer.Offset.Y < savedOffset - 20,
+                    "The restored offset must account for the inline sibling that folded when drilling in.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     [DataRow(4, true)]
     [DataRow(5, false)]
     public async Task LoaderCatalog_UnloadedGroupLoadsInlineOnCategoryPageBeforeChoosingExpansionMode(int itemCount, bool staysInline)
