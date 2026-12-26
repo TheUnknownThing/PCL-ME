@@ -120,23 +120,19 @@
           <WrapPanel ItemSpacing="10" LineSpacing="10">
             <ui:PclButton
                 MinWidth="92"
-                Height="35"
                 ColorType="Highlight"
                 Command="{Binding RefreshGameLogCommand}"
                 Text="{Binding GameLogRefreshButtonText}" />
             <ui:PclButton
                 MinWidth="92"
-                Height="35"
                 Command="{Binding ExportLogCommand}"
                 Text="{Binding GameLogExportButtonText}" />
             <ui:PclButton
                 MinWidth="120"
-                Height="35"
                 Command="{Binding OpenLogDirectoryCommand}"
                 Text="{Binding GameLogOpenDirectoryButtonText}" />
             <ui:PclButton
                 MinWidth="108"
-                Height="35"
                 Command="{Binding ClearGameLogCommand}"
                 ColorType="Red"
                 Text="{Binding GameLogClearCacheButtonText}" />
@@ -555,30 +551,27 @@
                       FontSize="11.5"
                       Text="{Binding CommunityProjectInstalledModSummary}"
                       TextWrapping="Wrap" />
-                  <StackPanel
+                  <WrapPanel
                       Grid.Column="1"
-                      Orientation="Horizontal"
                       HorizontalAlignment="Right"
-                      Spacing="8">
+                      ItemSpacing="8"
+                      LineSpacing="8">
                     <ui:PclButton
-                        Width="82"
-                        Height="35"
+                        MinWidth="82"
                         Command="{Binding EnableCommunityProjectInstalledModCommand}"
                         IsVisible="{Binding CanEnableCommunityProjectInstalledMod}"
                         Text="{Binding CommunityProjectInstalledModEnableText}" />
                     <ui:PclButton
-                        Width="82"
-                        Height="35"
+                        MinWidth="82"
                         Command="{Binding DisableCommunityProjectInstalledModCommand}"
                         IsVisible="{Binding CanDisableCommunityProjectInstalledMod}"
                         Text="{Binding CommunityProjectInstalledModDisableText}" />
                     <ui:PclButton
-                        Width="82"
-                        Height="35"
+                        MinWidth="82"
                         Command="{Binding UninstallCommunityProjectInstalledModCommand}"
                         IsVisible="{Binding CanUninstallCommunityProjectInstalledMod}"
                         Text="{Binding CommunityProjectInstalledModUninstallText}" />
-                  </StackPanel>
+                  </WrapPanel>
                 </Grid>
               </ui:PclCard.CardContent>
             </ui:PclCard>

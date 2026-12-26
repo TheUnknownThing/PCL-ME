@@ -419,13 +419,13 @@
               Text="{Binding LaunchAuthlibStatusText}"
               TextWrapping="Wrap" />
         </StackPanel>
-        <StackPanel
+        <WrapPanel
             x:Name="LoginActions"
             Grid.Row="5"
             Margin="0,0,8,0"
             HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="12">
+            ItemSpacing="12"
+            LineSpacing="8">
           <ui:PclButton
               MinWidth="100"
               ContentPadding="8,5"
@@ -475,7 +475,7 @@
               TextMargin="0,-1,0,0"
               Command="{Binding BackLaunchProfileCommand}"
               Text="{Binding LaunchProfilePopupCancelText}" />
-        </StackPanel>
+        </WrapPanel>
       </Grid>
     </Border>
   </Grid>

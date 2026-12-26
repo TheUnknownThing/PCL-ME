@@ -6,7 +6,7 @@
     x:Name="Root">
   <Border
       x:Name="PanFore"
-      Height="35"
+      MinHeight="35"
       CornerRadius="3"
       BorderThickness="1"
       RenderTransformOrigin="0.5,0.5"
@@ -40,7 +40,7 @@
           Margin="{Binding TextMargin, ElementName=Root}"
           Foreground="{DynamicResource ColorBrush1}"
           TextAlignment="Center"
-          TextTrimming="CharacterEllipsis" />
+          TextWrapping="Wrap" />
     </Button>
   </Border>
 </UserControl>

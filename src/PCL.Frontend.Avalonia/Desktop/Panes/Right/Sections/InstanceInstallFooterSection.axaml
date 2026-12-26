@@ -9,7 +9,7 @@
   <Grid ColumnDefinitions="*,Auto">
     <ui:PclButton
         Grid.Column="1"
-        Width="120"
+        MinWidth="120"
         Margin="16,0,0,0"
         Command="{Binding ApplyInstanceInstallCommand}"
         Text="{Binding InstanceInstallApplyButtonText}" />

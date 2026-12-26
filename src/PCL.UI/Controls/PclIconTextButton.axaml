@@ -4,8 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:animation="clr-namespace:PCL.UI.Animation"
     x:Name="Root"
-    MinHeight="27"
-    MaxHeight="27">
+    MinHeight="27">
   <Border
       x:Name="PanBack"
       Background="{DynamicResource ColorBrushSemiTransparent}"
@@ -48,7 +47,7 @@
             Margin="7,0,12,1"
             VerticalAlignment="Center"
             FontSize="13"
-            TextTrimming="CharacterEllipsis"
+            TextWrapping="Wrap"
             Text="{Binding Text, ElementName=Root}" />
       </Grid>
     </Button>

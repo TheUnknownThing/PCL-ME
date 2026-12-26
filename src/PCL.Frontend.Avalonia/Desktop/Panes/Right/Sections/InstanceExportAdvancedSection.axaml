@@ -45,26 +45,21 @@
               TextWrapping="Wrap" />
         </Border>
 
-        <Grid ColumnDefinitions="Auto,Auto,Auto">
+        <WrapPanel ItemSpacing="20" LineSpacing="12">
           <ui:PclButton
-              Grid.Column="0"
               MinWidth="140"
-              Margin="0,0,20,0"
               Command="{Binding ImportInstanceExportConfigCommand}"
               ColorType="Highlight"
               Text="{Binding InstanceExportImportConfigText}" />
           <ui:PclButton
-              Grid.Column="1"
               MinWidth="140"
-              Margin="0,0,20,0"
               Command="{Binding SaveInstanceExportConfigCommand}"
               Text="{Binding InstanceExportSaveConfigText}" />
           <ui:PclButton
-              Grid.Column="2"
               MinWidth="140"
               Command="{Binding OpenInstanceExportGuideCommand}"
               Text="{Binding InstanceExportGuideText}" />
-        </Grid>
+        </WrapPanel>
       </StackPanel>
     </ui:PclCard.CardContent>
   </ui:PclCard>

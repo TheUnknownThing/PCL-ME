@@ -201,8 +201,7 @@
                           Text="{Binding SetupText.Ui.ThemeSwitchUnsupportedNotice}"
                           TextWrapping="Wrap" />
                       <ui:PclButton
-                          Width="140"
-                          Height="35"
+                          MinWidth="140"
                           HorizontalAlignment="Center"
                           Command="{Binding OpenSnapshotBuildCommand}"
                           ColorType="Highlight"
@@ -331,27 +330,22 @@
                       Foreground="{DynamicResource ColorBrush1}"
                       Content="{Binding SetupText.Ui.BackgroundColorfulLabel}"
                       IsChecked="{Binding BackgroundColorful}" />
-                  <Grid ColumnDefinitions="Auto,Auto,Auto">
+                  <WrapPanel ItemSpacing="20" LineSpacing="12">
                     <ui:PclButton
-                        Grid.Column="0"
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding BackgroundOpenFolderCommand}"
                         Text="{Binding SetupText.Ui.BackgroundOpenFolderButton}" />
                     <ui:PclButton
-                        Grid.Column="1"
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding BackgroundRefreshCommand}"
                         Text="{Binding SetupText.Ui.BackgroundRefreshButton}" />
                     <ui:PclButton
-                        Grid.Column="2"
                         MinWidth="140"
                         Command="{Binding BackgroundClearCommand}"
                         IsVisible="{Binding ShowBackgroundClearAction}"
                         ColorType="Red"
                         Text="{Binding SetupText.Ui.BackgroundClearButton}" />
-                  </Grid>
+                  </WrapPanel>
                 </StackPanel>
               </ui:PclCard.CardContent>
             </ui:PclCard>
@@ -405,20 +399,17 @@
                         Padding="8,4"
                         Text="{Binding LogoTextValue}" />
                   </Grid>
-                  <Grid IsVisible="{Binding IsLogoImageActionsVisible}" ColumnDefinitions="Auto,Auto">
+                  <WrapPanel IsVisible="{Binding IsLogoImageActionsVisible}" ItemSpacing="20" LineSpacing="12">
                     <ui:PclButton
-                        Grid.Column="0"
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding ChangeLogoImageCommand}"
                         Text="{Binding SetupText.Ui.ChangeLogoImageButton}" />
                     <ui:PclButton
-                        Grid.Column="1"
                         MinWidth="140"
                         Command="{Binding DeleteLogoImageCommand}"
                         ColorType="Red"
                         Text="{Binding SetupText.Ui.ClearLogoImageButton}" />
-                  </Grid>
+                  </WrapPanel>
                 </StackPanel>
               </ui:PclCard.CardContent>
             </ui:PclCard>
@@ -480,26 +471,21 @@
                         TextWrapping="Wrap" />
                   </Border>
 
-                  <Grid IsVisible="{Binding IsHomepageLocalActionsVisible}" ColumnDefinitions="Auto,Auto,Auto">
+                  <WrapPanel IsVisible="{Binding IsHomepageLocalActionsVisible}" ItemSpacing="20" LineSpacing="12">
                     <ui:PclButton
-                        Grid.Column="0"
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding RefreshHomepageCommand}"
                         ColorType="Highlight"
                         Text="{Binding SetupText.Ui.HomepageRefreshButton}" />
                     <ui:PclButton
-                        Grid.Column="1"
-                        Margin="0,0,20,0"
                         MinWidth="140"
                         Command="{Binding GenerateHomepageTutorialFileCommand}"
                         Text="{Binding SetupText.Ui.HomepageGenerateTutorialButton}" />
                     <ui:PclButton
-                        Grid.Column="2"
                         MinWidth="140"
                         Command="{Binding ViewHomepageTutorialCommand}"
                         Text="{Binding SetupText.Ui.HomepageViewTutorialButton}" />
-                  </Grid>
+                  </WrapPanel>
 
                   <Grid IsVisible="{Binding IsHomepageNetVisible}" ColumnDefinitions="Auto,*">
                     <TextBlock

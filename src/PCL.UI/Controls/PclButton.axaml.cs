@@ -34,7 +34,6 @@ public sealed partial class PclButton : UserControl
     public PclButton()
     {
         InitializeComponent();
-        new ButtonTextOverflowToolTipController(ButtonHost, LabText);
 
         AttachedToVisualTree += (_, _) =>
         {

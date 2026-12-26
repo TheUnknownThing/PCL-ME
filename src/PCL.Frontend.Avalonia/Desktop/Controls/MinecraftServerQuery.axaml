@@ -16,7 +16,7 @@
         Text="{Binding MinecraftServerQueryAddress}" />
     <ui:PclButton
         Grid.Column="1"
-        Width="60"
+        MinWidth="60"
         Command="{Binding QueryMinecraftServerCommand}"
         Text="{Binding MinecraftServerQueryQueryButtonText}" />
 

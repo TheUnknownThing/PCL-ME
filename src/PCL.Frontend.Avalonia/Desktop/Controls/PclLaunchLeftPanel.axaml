@@ -182,13 +182,11 @@
         <ui:PclButton
             Grid.Column="0"
             Grid.ColumnSpan="{Binding LaunchVersionSelectButtonColumnSpan}"
-            Height="35"
             Command="{Binding VersionSelectCommand}"
             Text="{Binding LaunchVersionSelectButtonText}" />
 
         <ui:PclButton
             Grid.Column="2"
-            Height="35"
             Command="{Binding VersionSetupCommand}"
             IsVisible="{Binding ShowLaunchVersionSetupButton}"
             Text="{Binding LaunchVersionSetupButtonText}" />
@@ -393,7 +391,6 @@
 
       <ui:PclButton
           Grid.Row="4"
-          Height="35"
           Margin="20,0,20,20"
           VerticalAlignment="Bottom"
           Command="{Binding CancelLaunchCommand}"

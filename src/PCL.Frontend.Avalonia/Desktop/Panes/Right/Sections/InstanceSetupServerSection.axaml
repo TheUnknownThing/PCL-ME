@@ -54,21 +54,18 @@
               Text="{Binding InstanceServerAutoJoin}" />
         </Grid>
 
-        <Grid ColumnDefinitions="Auto,Auto,Auto" IsVisible="{Binding ShowInstanceServerProfileActions}">
+        <WrapPanel ItemSpacing="20" LineSpacing="12" IsVisible="{Binding ShowInstanceServerProfileActions}">
           <ui:PclButton
-              Grid.Column="0"
               MinWidth="150"
-              Margin="0,0,20,0"
               ColorType="Highlight"
               Command="{Binding SetLittleSkinCommand}"
               Text="{Binding InstanceSetupServerSetLittleSkinText}" />
           <ui:PclButton
-              Grid.Column="1"
               MinWidth="150"
               Command="{Binding CreateInstanceProfileCommand}"
               IsEnabled="{Binding CanCreateInstanceProfile}"
               Text="{Binding InstanceSetupServerCreateProfileText}" />
-        </Grid>
+        </WrapPanel>
       </StackPanel>
     </ui:PclCard.CardContent>
   </ui:PclCard>

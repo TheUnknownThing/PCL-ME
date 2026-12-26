@@ -18,8 +18,7 @@
                 Text="{Binding SetupText.Feedback.SubmitHint}"
                 TextWrapping="Wrap" />
             <ui:PclButton
-                Width="140"
-                Height="35"
+                MinWidth="140"
                 HorizontalAlignment="Left"
                 Command="{Binding OpenFeedbackCommand}"
                 ColorType="Highlight"
