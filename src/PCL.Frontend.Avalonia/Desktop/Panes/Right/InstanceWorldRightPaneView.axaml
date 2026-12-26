@@ -18,20 +18,17 @@
 
         <ui:PclCard Header="{Binding InstanceWorldQuickActionsHeaderText}" ContentMargin="25,40,15,20">
           <ui:PclCard.CardContent>
-            <Grid ColumnDefinitions="Auto,Auto">
+            <WrapPanel ItemSpacing="20" LineSpacing="12">
               <ui:PclButton
-                  Grid.Column="0"
                   MinWidth="140"
-                  Margin="0,0,20,0"
                   Command="{Binding OpenInstanceWorldFolderCommand}"
                   ColorType="Highlight"
                   Text="{Binding InstanceWorldOpenFolderText}" />
               <ui:PclButton
-                  Grid.Column="1"
                   MinWidth="140"
                   Command="{Binding PasteInstanceWorldClipboardCommand}"
                   Text="{Binding InstanceWorldPasteClipboardText}" />
-            </Grid>
+            </WrapPanel>
           </ui:PclCard.CardContent>
         </ui:PclCard>
 
@@ -64,8 +61,7 @@
                     </StackPanel>
                     <ui:PclButton
                         Grid.Column="1"
-                        Width="96"
-                        Height="35"
+                        MinWidth="96"
                         VerticalAlignment="Center"
                         Command="{Binding Command}"
                         Text="{Binding DataContext.InstanceWorldOpenEntryText, ElementName=Root}" />

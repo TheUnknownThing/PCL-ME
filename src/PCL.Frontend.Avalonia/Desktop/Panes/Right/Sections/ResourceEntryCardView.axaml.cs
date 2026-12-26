@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using PCL.UI;
 using PCL.UI.Animation;
 using PCL.Frontend.Avalonia.Desktop.Controls;
 using PCL.Frontend.Avalonia.ViewModels;
@@ -23,12 +24,15 @@ internal sealed partial class ResourceEntryCardView : UserControl
         SelectionBarMotion.Initialize(SelectionBar);
 
         DataContextChanged += OnDataContextChanged;
-        LayoutRoot.PointerEntered += (_, _) => RefreshVisualState();
-        LayoutRoot.PointerExited += (_, _) =>
+        PclHover.Subscribe(LayoutRoot, () =>
         {
-            _isPressed = false;
+            if (!PclHover.IsHovered(LayoutRoot))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
+        });
         LayoutRoot.PointerPressed += OnLayoutRootPointerPressed;
         LayoutRoot.PointerReleased += OnLayoutRootPointerReleased;
     }
@@ -126,7 +130,7 @@ internal sealed partial class ResourceEntryCardView : UserControl
     {
         var entry = _entryViewModel;
         var isSelected = entry?.ShowSelection == true && entry.IsSelected;
-        var isHovered = LayoutRoot.IsPointerOver;
+        var isHovered = PclHover.IsHovered(LayoutRoot);
         var showActionStack = entry?.HasStandardActionStack == true && (isHovered || isSelected || entry.ShowSelection is false);
 
         ApplySelectionBarState(isSelected);

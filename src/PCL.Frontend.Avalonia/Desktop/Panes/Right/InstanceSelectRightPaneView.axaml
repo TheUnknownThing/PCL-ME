@@ -88,8 +88,7 @@
                 Orientation="Horizontal"
                 Spacing="10">
               <ui:PclButton
-                  Width="126"
-                  Height="35"
+                  MinWidth="126"
                   ColorType="Highlight"
                   Command="{Binding OpenInstanceSelectionDownloadCommand}"
                   IsVisible="{Binding ShowInstanceSelectionEmptyDownloadAction}"

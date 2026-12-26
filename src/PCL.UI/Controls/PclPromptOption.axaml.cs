@@ -17,24 +17,21 @@ public sealed partial class PclPromptOption : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclPromptOption, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
 
     public PclPromptOption()
     {
         InitializeComponent();
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -72,22 +69,23 @@ public sealed partial class PclPromptOption : UserControl
 
     private void RefreshState()
     {
-        OptionBorder.Background = _isHovered
+        var isHovered = PclHover.IsHovered(ButtonHost);
+        OptionBorder.Background = isHovered
             ? PclTheme.GetBrush("ColorBrush8")
             : PclTheme.GetBrush("ColorBrushSemiWhite");
-        OptionBorder.BorderBrush = _isHovered
+        OptionBorder.BorderBrush = isHovered
             ? PclTheme.GetBrush("ColorBrush6")
             : PclTheme.GetBrush("ColorBrush6");
         OptionBorder.Opacity = _isPressed ? 0.9 : 1.0;
         OptionBorder.RenderTransform = _isPressed
             ? new ScaleTransform(0.985, 0.985)
-            : _isHovered
+            : isHovered
                 ? new ScaleTransform(1.01, 1.01)
                 : new ScaleTransform(1, 1);
-        LabelBlock.Foreground = _isHovered
+        LabelBlock.Foreground = isHovered
             ? PclTheme.GetBrush("ColorBrush2")
             : PclTheme.GetBrush("ColorBrush1");
-        DetailBlock.Foreground = _isHovered
+        DetailBlock.Foreground = isHovered
             ? PclTheme.GetBrush("ColorBrushEntrySecondarySelected")
             : PclTheme.GetBrush("ColorBrushEntrySecondaryIdle");
     }

@@ -35,7 +35,6 @@ public sealed partial class PclIconButton : UserControl
     public static readonly StyledProperty<double> ButtonSizeProperty =
         AvaloniaProperty.Register<PclIconButton, double>(nameof(ButtonSize), 28d);
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
     private DispatcherTimer? _releaseBounceTimer;
@@ -59,17 +58,15 @@ public sealed partial class PclIconButton : UserControl
             QueueRefreshVisualState();
         };
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -177,7 +174,7 @@ public sealed partial class PclIconButton : UserControl
         ShapeIcon.Height = iconSize;
         ShapeIcon.Fill = iconBrush;
         ShapeIcon.RenderTransform = new ScaleTransform(IconScale, IconScale);
-        PanBack.Background = IsEnabled && _isHovered ? hoverBackgroundBrush : idleBackgroundBrush;
+        PanBack.Background = IsEnabled && PclHover.IsHovered(ButtonHost) ? hoverBackgroundBrush : idleBackgroundBrush;
         PanBack.Opacity = IsEnabled ? 1.0 : 0.2;
         PanBack.RenderTransform = _isPressed ? new ScaleTransform(0.8, 0.8) : new ScaleTransform(1, 1);
     }

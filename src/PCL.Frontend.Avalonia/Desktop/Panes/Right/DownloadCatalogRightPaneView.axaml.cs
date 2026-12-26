@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PCL.UI.Animation;
 using PCL.Frontend.Avalonia.Desktop.Controls;
 using PCL.Frontend.Avalonia.Desktop.Extensions;
@@ -33,6 +34,10 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
     private DownloadCatalogSectionViewModel? _expandedSection;
     private readonly HashSet<DownloadCatalogSectionViewModel> _observedSections = new();
     private bool _fillModeSyncScheduled;
+    private DownloadCatalogSectionViewModel? _drillInSection;
+    private double _drillInScrollOffset;
+    private double? _drillInViewportTop;
+    private bool _hasPendingDiveInRestore;
 
     public DownloadCatalogRightPaneView()
     {
@@ -101,6 +106,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         UnobserveAllSections();
         DetachExpandedSectionLoading();
         _expandedSection = null;
+        ResetDiveInScrollRestore();
         if (_observedLauncher is not null)
         {
             foreach (var section in _observedLauncher.DownloadCatalogSections)
@@ -134,6 +140,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             UnobserveAllSections();
             DetachExpandedSectionLoading();
             _expandedSection = null;
+            ResetDiveInScrollRestore();
         }
         else
         {
@@ -194,6 +201,29 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
 
     private void OnSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(DownloadCatalogSectionViewModel.IsExpanded)
+            && sender is DownloadCatalogSectionViewModel expandedSection
+            && expandedSection.IsExpanded
+            && expandedSection.IsCollapsible)
+        {
+            if (IsDrillInSection(expandedSection))
+            {
+                // Capture the card's place before folding a sibling category changes
+                // the layout above it, so returning can reveal the same spot.
+                CaptureDiveInPosition(expandedSection);
+            }
+
+            // Loader categories behave as an accordion: expanding one folds the
+            // previously expanded collapsible category. Static sections stay open,
+            // and search matches all expand together without clobbering each other's
+            // pre-search expansion state.
+            if (expandedSection.CanCollapse
+                && string.IsNullOrWhiteSpace(_observedLauncher?.DownloadCatalogSearchQuery))
+            {
+                CollapseOtherExpandedSections(expandedSection);
+            }
+        }
+
         if (e.PropertyName is nameof(DownloadCatalogSectionViewModel.IsExpanded)
             or nameof(DownloadCatalogSectionViewModel.CanCollapse)
             or nameof(DownloadCatalogSectionViewModel.HasLoadedItems)
@@ -205,6 +235,25 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             // the Minecraft version groups on the Auto Install page.
             ScheduleVisualStateSync();
             ScheduleFillModeSync();
+        }
+    }
+
+    private void CollapseOtherExpandedSections(DownloadCatalogSectionViewModel expandedSection)
+    {
+        var sections = _observedLauncher?.DownloadCatalogSections;
+        if (sections is null)
+        {
+            return;
+        }
+
+        foreach (var section in sections)
+        {
+            if (!ReferenceEquals(section, expandedSection)
+                && section.IsCollapsible
+                && section.IsExpanded)
+            {
+                section.IsExpanded = false;
+            }
         }
     }
 
@@ -252,11 +301,74 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             SyncExpandedListBound();
         }
 
-        // Returning to the scrollable list restores the user's position at the top.
-        if (wasFillMode && !fillMode)
+        if (!wasFillMode && fillMode && !_hasPendingDiveInRestore)
         {
-            _catalogScrollViewer.ScrollToHome();
+            CaptureDiveInPosition(ResolveExpandedSection());
         }
+    }
+
+    private void CaptureDiveInPosition(DownloadCatalogSectionViewModel? section)
+    {
+        if (section is null)
+        {
+            return;
+        }
+
+        _drillInSection = section;
+        _drillInScrollOffset = _catalogScrollViewer.Offset.Y;
+        _drillInViewportTop = FindSectionCard(section)?.TranslatePoint(default, _catalogScrollViewer)?.Y;
+        _hasPendingDiveInRestore = true;
+    }
+
+    private void RestoreDiveInPosition(int version)
+    {
+        if (!_hasPendingDiveInRestore || !IsAnimationCurrent(version))
+        {
+            return;
+        }
+
+        var section = _drillInSection;
+        var savedScrollOffset = _drillInScrollOffset;
+        var savedViewportTop = _drillInViewportTop;
+        ResetDiveInScrollRestore();
+
+        if (!_sectionListHost.IsVisible)
+        {
+            return;
+        }
+
+        // Let the restored section list arrange before converting the remembered
+        // card position back into a vertical offset.
+        _catalogScrollViewer.UpdateLayout();
+        var desiredOffset = savedScrollOffset;
+        if (section is not null
+            && savedViewportTop is double viewportTop
+            && FindSectionCard(section) is { } card
+            && card.TranslatePoint(default, _catalogScrollViewer)?.Y is double currentTop)
+        {
+            // Keep the category card at the same spot in the viewport even if a
+            // sibling category folded while drilling in.
+            desiredOffset = _catalogScrollViewer.Offset.Y + currentTop - viewportTop;
+        }
+
+        var maxOffset = Math.Max(0, _catalogScrollViewer.Extent.Height - _catalogScrollViewer.Viewport.Height);
+        desiredOffset = Math.Clamp(desiredOffset, 0, maxOffset);
+        _catalogScrollViewer.Offset = new Vector(_catalogScrollViewer.Offset.X, desiredOffset);
+    }
+
+    private PCL.UI.Controls.PclCard? FindSectionCard(DownloadCatalogSectionViewModel section)
+    {
+        return _sectionListHost.GetVisualDescendants()
+            .OfType<PCL.UI.Controls.PclCard>()
+            .FirstOrDefault(card => card.IsVisible && ReferenceEquals(card.DataContext, section));
+    }
+
+    private void ResetDiveInScrollRestore()
+    {
+        _drillInSection = null;
+        _drillInScrollOffset = 0;
+        _drillInViewportTop = null;
+        _hasPendingDiveInRestore = false;
     }
 
     private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -319,13 +431,16 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         // A page with one category has no list of siblings to organize, so the
-        // category card expands inline and the page itself scrolls. Small groups
-        // (< 5 entries) also expand inside their card instead of drilling in.
+        // category card expands inline and the page itself scrolls. Unloaded groups
+        // also load inline in their card first so their entry count is known before
+        // choosing between inline expansion and the full-page host. Once loaded, only
+        // small groups (< 5 entries) stay inline.
         var singleCategory = sections.Count == 1;
         foreach (var section in sections)
         {
             section.ExpandInPlace = singleCategory
-                || (section.HasLoadedItems && section.TotalItemCount < InPlaceExpansionItemLimit);
+                || !section.HasLoadedItems
+                || section.TotalItemCount < InPlaceExpansionItemLimit;
         }
     }
 
@@ -421,7 +536,14 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
                 UpdateCatalogExtrasVisibility(showContent, expandedSection);
                 SyncFillMode();
                 await ShowAnimatedAsync(_contentHost, version);
-                await ShowAnimatedAsync(_sectionListHost, version);
+                if (!IsAnimationCurrent(version))
+                {
+                    return;
+                }
+
+                var showSectionList = ShowAnimatedAsync(_sectionListHost, version);
+                RestoreDiveInPosition(version);
+                await showSectionList;
             }
         }
         else
@@ -461,11 +583,15 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         // The non-collapsible intro card, search-filtered groups (including an unloaded
         // group whose title does not match the current query), and single-category or
         // small groups that expand in place are never drill-in targets.
-        return sections.FirstOrDefault(section =>
-            section.CanCollapse
-            && section.IsSearchMatch
-            && section.IsExpanded
-            && !section.ExpandInPlace);
+        return sections.FirstOrDefault(IsDrillInSection);
+    }
+
+    private static bool IsDrillInSection(DownloadCatalogSectionViewModel section)
+    {
+        return section.CanCollapse
+               && section.IsSearchMatch
+               && section.IsExpanded
+               && !section.ExpandInPlace;
     }
 
     private void ApplyExpandedSection(DownloadCatalogSectionViewModel section)

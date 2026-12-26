@@ -44,8 +44,8 @@
                 Text="{Binding LaunchHomepageStatusText}"
                 TextWrapping="Wrap" />
             <ui:PclButton
-                Width="120"
-                Height="35"
+                MinWidth="120"
+                HorizontalAlignment="Left"
                 Command="{Binding RefreshHomepageCommand}"
                 IsVisible="{Binding ShowLaunchHomepageRefreshAction}"
                 Text="{Binding LaunchHomepageRefreshButtonText}" />

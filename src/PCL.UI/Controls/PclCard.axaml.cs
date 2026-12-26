@@ -69,7 +69,6 @@ public sealed partial class PclCard : UserControl
     public static readonly StyledProperty<ICommand?> CloseCommandProperty =
         AvaloniaProperty.Register<PclCard, ICommand?>(nameof(CloseCommand));
 
-    private bool _isHovered;
     private bool _isCloseAnimationPending;
     private bool _isContentRenderedVisible = true;
     private int _contentAnimationVersion;
@@ -97,8 +96,7 @@ public sealed partial class PclCard : UserControl
     {
         InitializeComponent();
 
-        PointerEntered += OnPointerEntered;
-        PointerExited += OnPointerExited;
+        PclHover.Subscribe(this, RefreshState);
         HeaderButton.Click += OnHeaderButtonClick;
         CloseButton.IconData = PclIcons.Close.Data;
         CloseButton.Click += OnCloseButtonClick;
@@ -347,21 +345,10 @@ public sealed partial class PclCard : UserControl
     private static readonly DirectProperty<PclCard, bool> ShowCloseButtonProperty =
         AvaloniaProperty.RegisterDirect<PclCard, bool>(nameof(ShowCloseButton), x => x.ShowCloseButton);
 
-    private void OnPointerEntered(object? sender, PointerEventArgs e)
-    {
-        _isHovered = true;
-        RefreshState();
-    }
-
-    private void OnPointerExited(object? sender, PointerEventArgs e)
-    {
-        _isHovered = false;
-        RefreshState();
-    }
-
     private void RefreshState()
     {
         var isHeaderInteractive = ShowChevron || HeaderCommand is not null;
+        var isHovered = PclHover.IsHovered(this);
         var idleBorderBrush = GetBrush("ColorBrushTransparent");
         var hoverBorderBrush = GetBrush("ColorBrushMyCardBorderMouseOver");
         var idleSurfaceBrush = GetBrush("ColorBrushMyCard");
@@ -369,16 +356,16 @@ public sealed partial class PclCard : UserControl
         var idleHeaderBrush = GetBrush("ColorBrush1");
         var hoverHeaderBrush = GetBrush("ColorBrush2");
 
-        HoverOutlineBorder.BorderBrush = _isHovered
+        HoverOutlineBorder.BorderBrush = isHovered
             ? hoverBorderBrush
             : idleBorderBrush;
-        CardBorder.Background = _isHovered
+        CardBorder.Background = isHovered
             ? hoverSurfaceBrush
             : idleSurfaceBrush;
-        CardBorder.BoxShadow = _isHovered
+        CardBorder.BoxShadow = isHovered
             ? CreateHoverBoxShadow()
             : CreateIdleBoxShadow();
-        HeaderTextBlock.Foreground = HeaderForeground ?? (_isHovered
+        HeaderTextBlock.Foreground = HeaderForeground ?? (isHovered
             ? hoverHeaderBrush
             : idleHeaderBrush);
         ChevronPath.Fill = HeaderTextBlock.Foreground;

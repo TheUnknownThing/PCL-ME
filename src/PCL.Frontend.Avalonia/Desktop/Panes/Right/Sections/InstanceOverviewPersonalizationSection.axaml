@@ -49,25 +49,20 @@
           </ComboBox>
         </Grid>
 
-        <Grid ColumnDefinitions="Auto,Auto,Auto">
+        <WrapPanel ItemSpacing="20" LineSpacing="12">
           <ui:PclButton
-              Grid.Column="0"
               MinWidth="140"
-              Margin="0,0,20,0"
               Command="{Binding RenameInstanceCommand}"
               Text="{Binding InstanceOverviewRenameText}" />
           <ui:PclButton
-              Grid.Column="1"
               MinWidth="140"
-              Margin="0,0,20,0"
               Command="{Binding EditInstanceDescriptionCommand}"
               Text="{Binding InstanceOverviewEditDescriptionText}" />
           <ui:PclButton
-              Grid.Column="2"
               MinWidth="140"
               Command="{Binding ToggleInstanceFavoriteCommand}"
               Text="{Binding InstanceOverviewFavoriteButtonText}" />
-        </Grid>
+        </WrapPanel>
       </StackPanel>
     </ui:PclCard.CardContent>
   </ui:PclCard>

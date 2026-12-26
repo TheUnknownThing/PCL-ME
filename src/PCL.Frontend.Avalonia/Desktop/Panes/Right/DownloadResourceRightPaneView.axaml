@@ -45,8 +45,7 @@
             </StackPanel>
             <ui:PclButton
                 Grid.Column="1"
-                Width="96"
-                Height="35"
+                MinWidth="96"
                 Command="{Binding SelectDownloadResourceInstanceCommand}"
                 Text="{Binding DownloadResourceCurrentInstanceActionText}" />
           </Grid>
@@ -383,7 +382,7 @@
                   BorderBrush="{DynamicResource Pcl.Divider}"
                   BorderThickness="0,1,0,0"
                   IsVisible="{Binding ShowDownloadResourcePagination}">
-                <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="14" HorizontalAlignment="Center">
+                <WrapPanel HorizontalAlignment="Center" ItemSpacing="14" LineSpacing="10">
                   <ui:PclButton
                       x:Name="PreviousPageButton"
                       MinWidth="88"
@@ -392,7 +391,6 @@
                       Text="{Binding DownloadResourcePreviousPageText}" />
                   <TextBlock
                       x:Name="PageSummary"
-                      Grid.Column="1"
                       MinWidth="88"
                       VerticalAlignment="Center"
                       Foreground="{DynamicResource ColorBrushEntrySecondaryIdle}"
@@ -401,12 +399,11 @@
                       Text="{Binding DownloadResourcePageSummary}" />
                   <ui:PclButton
                       x:Name="NextPageButton"
-                      Grid.Column="2"
                       MinWidth="88"
                       Command="{Binding NextDownloadResourcePageCommand}"
                       IsEnabled="{Binding CanGoToNextDownloadResourcePage}"
                       Text="{Binding DownloadResourceNextPageText}" />
-                </Grid>
+                </WrapPanel>
               </Border>
             </StackPanel>
           </ui:PclCard.CardContent>

@@ -14,7 +14,7 @@
           <ItemsControl ItemsSource="{Binding AboutProjectEntries}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="0,0,0,12" ColumnDefinitions="40,*,150">
+                <Grid Margin="0,0,0,12" ColumnDefinitions="40,*,Auto">
                   <Border
                       Width="34"
                       Height="34"
@@ -37,7 +37,7 @@
                   </StackPanel>
                   <ui:PclButton
                       Grid.Column="2"
-                      Height="35"
+                      MinWidth="150"
                       Command="{Binding ActionCommand}"
                       ContentPadding="13,0"
                       IsVisible="{Binding HasAction}"
@@ -54,7 +54,7 @@
           <ItemsControl ItemsSource="{Binding AboutAcknowledgementEntries}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="0,0,0,12" ColumnDefinitions="40,*,150">
+                <Grid Margin="0,0,0,12" ColumnDefinitions="40,*,Auto">
                   <Border
                       Width="34"
                       Height="34"
@@ -77,7 +77,7 @@
                   </StackPanel>
                   <ui:PclButton
                       Grid.Column="2"
-                      Height="35"
+                      MinWidth="150"
                       Command="{Binding ActionCommand}"
                       ContentPadding="13,0"
                       IsVisible="{Binding HasAction}"

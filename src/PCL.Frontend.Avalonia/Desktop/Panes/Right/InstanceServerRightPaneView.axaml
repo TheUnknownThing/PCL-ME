@@ -13,20 +13,17 @@
       <StackPanel Margin="25,10,25,10" Spacing="15">
         <ui:PclCard Header="{Binding InstanceServerQuickActionsHeaderText}" ContentMargin="25,40,23,15">
           <ui:PclCard.CardContent>
-            <Grid ColumnDefinitions="Auto,Auto">
+            <WrapPanel ItemSpacing="20" LineSpacing="12">
               <ui:PclButton
-                  Grid.Column="0"
                   MinWidth="140"
-                  Margin="0,0,20,0"
                   Command="{Binding RefreshInstanceServerCommand}"
                   ColorType="Highlight"
                   Text="{Binding InstanceServerRefreshAllText}" />
               <ui:PclButton
-                  Grid.Column="1"
                   MinWidth="140"
                   Command="{Binding AddInstanceServerCommand}"
                   Text="{Binding InstanceServerAddText}" />
-            </Grid>
+            </WrapPanel>
           </ui:PclCard.CardContent>
         </ui:PclCard>
 
@@ -121,37 +118,25 @@
                       </Grid>
                     </Border>
 
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*">
+                    <WrapPanel ItemSpacing="10" LineSpacing="8">
                       <ui:PclButton
-                          Grid.Column="0"
-                          Width="88"
-                          Height="35"
-                          Margin="0,0,10,0"
+                          MinWidth="88"
                           Command="{Binding RefreshCommand}"
                           Text="{Binding DataContext.InstanceServerRefreshText, ElementName=Root}" />
                       <ui:PclButton
-                          Grid.Column="1"
-                          Width="108"
-                          Height="35"
-                          Margin="0,0,10,0"
+                          MinWidth="108"
                           Command="{Binding EditAddressCommand}"
                           Text="{Binding DataContext.InstanceServerEditAddressText, ElementName=Root}" />
                       <ui:PclButton
-                          Grid.Column="2"
-                          Width="88"
-                          Height="35"
-                          Margin="0,0,10,0"
+                          MinWidth="88"
                           Command="{Binding CopyCommand}"
                           Text="{Binding DataContext.InstanceServerCopyAddressText, ElementName=Root}" />
                       <ui:PclButton
-                          Grid.Column="3"
-                          Width="88"
-                          Height="35"
-                          Margin="0,0,10,0"
+                          MinWidth="88"
                           Command="{Binding ConnectCommand}"
                           ColorType="Highlight"
                           Text="{Binding DataContext.InstanceServerConnectText, ElementName=Root}" />
-                    </Grid>
+                    </WrapPanel>
                   </StackPanel>
                 </ui:PclCard.CardContent>
               </ui:PclCard>
@@ -176,20 +161,17 @@
               Text="{Binding InstanceServerEmptyDescription}"
               TextAlignment="Center"
               TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="Auto,Auto" HorizontalAlignment="Center">
+          <WrapPanel HorizontalAlignment="Center" ItemSpacing="20" LineSpacing="12">
             <ui:PclButton
-                Grid.Column="0"
                 MinWidth="140"
-                Margin="0,0,20,0"
                 Command="{Binding RefreshInstanceServerCommand}"
                 ColorType="Highlight"
                 Text="{Binding InstanceServerRefreshAllText}" />
             <ui:PclButton
-                Grid.Column="1"
                 MinWidth="140"
                 Command="{Binding AddInstanceServerCommand}"
                 Text="{Binding InstanceServerAddText}" />
-          </Grid>
+          </WrapPanel>
         </StackPanel>
       </ui:PclCard.CardContent>
     </ui:PclCard>

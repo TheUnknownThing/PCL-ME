@@ -48,7 +48,7 @@
 
       <ui:PclCard IsVisible="{Binding ShowAvailableUpdateCard}" ContentMargin="20,20,20,20">
         <ui:PclCard.CardContent>
-          <Grid ColumnDefinitions="50,10,*,85" RowDefinitions="29,1,20,8,Auto,10,Auto">
+          <Grid ColumnDefinitions="50,10,*,Auto" RowDefinitions="29,1,20,8,Auto,10,Auto">
             <Border
                 Grid.Row="0"
                 Grid.RowSpan="3"
@@ -76,8 +76,8 @@
                 Grid.Row="0"
                 Grid.RowSpan="2"
                 Grid.Column="3"
-                Width="85"
-                Height="30"
+                MinWidth="85"
+                MinHeight="30"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Command="{Binding DownloadUpdateCommand}"
@@ -110,7 +110,7 @@
 
       <ui:PclCard IsVisible="{Binding ShowCurrentVersionCard}" ContentMargin="20,20,20,20">
         <ui:PclCard.CardContent>
-          <Grid ColumnDefinitions="50,10,*,80,10,100" RowDefinitions="29,1,20">
+          <Grid ColumnDefinitions="50,10,*,Auto,10,Auto" RowDefinitions="29,1,20">
             <Border
                 Grid.Row="0"
                 Grid.RowSpan="3"
@@ -138,6 +138,7 @@
                 Grid.Row="0"
                 Grid.RowSpan="2"
                 Grid.Column="3"
+                MinWidth="80"
                 Command="{Binding CheckUpdateAgainCommand}"
                 ColorType="Highlight"
                 Text="{Binding SetupText.Update.CheckAgainButton}" />
@@ -145,6 +146,7 @@
                 Grid.Row="0"
                 Grid.RowSpan="2"
                 Grid.Column="5"
+                MinWidth="100"
                 Command="{Binding OpenFullChangelogCommand}"
                 Text="{Binding SetupText.Update.ViewChangelogButton}" />
           </Grid>

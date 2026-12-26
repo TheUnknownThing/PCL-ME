@@ -32,7 +32,6 @@ public sealed partial class PclIconTextButton : UserControl
     public static readonly StyledProperty<PclIconTextButtonIconPlacement> IconPlacementProperty =
         AvaloniaProperty.Register<PclIconTextButton, PclIconTextButtonIconPlacement>(nameof(IconPlacement), PclIconTextButtonIconPlacement.Left);
 
-    private bool _isHovered;
     private bool _isPressed;
 
     public event EventHandler<RoutedEventArgs>? Click;
@@ -40,24 +39,21 @@ public sealed partial class PclIconTextButton : UserControl
     public PclIconTextButton()
     {
         InitializeComponent();
-        new ButtonTextOverflowToolTipController(ButtonHost, LabText);
 
         AttachedToVisualTree += (_, _) =>
         {
             RefreshVisualState();
             QueueRefreshVisualState();
         };
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -190,11 +186,12 @@ public sealed partial class PclIconTextButton : UserControl
             ? PclTheme.GetBrush("ColorBrush3")
             : PclTheme.GetBrush("ColorBrush1");
 
+        var isHovered = PclHover.IsHovered(ButtonHost);
         if (_isPressed)
         {
             PanBack.Background = PclTheme.GetBrush("ColorBrush6");
         }
-        else if (_isHovered)
+        else if (isHovered)
         {
             PanBack.Background = UseFloatingSurface
                 ? PclTheme.GetBrush("ColorBrushMyCardMouseOver")

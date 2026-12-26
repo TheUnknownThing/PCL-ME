@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
+using PCL.UI;
 using PCL.UI.Animation;
 using PCL.Frontend.Avalonia.ViewModels;
 
@@ -41,7 +42,7 @@ internal sealed partial class WelcomeOnboardingOverlay : UserControl
         PclModalMotion.ResetToClosedState(WelcomeBackdrop, WelcomeCard);
         WelcomeLicenseBodyHost.PointerPressed += OnWelcomeLicenseBodyPointerPressed;
         WelcomeLicenseBodyHost.PointerMoved += OnWelcomeLicenseBodyPointerMoved;
-        WelcomeLicenseBodyHost.PointerExited += OnWelcomeLicenseBodyPointerExited;
+        PclHover.Subscribe(WelcomeLicenseBodyHost, OnWelcomeLicenseBodyHoverChanged);
         DataContextChanged += OnDataContextChanged;
         AttachedToVisualTree += (_, _) => QueueOverlaySync();
         DetachedFromVisualTree += (_, _) => ObserveLauncher(null);
@@ -293,9 +294,12 @@ internal sealed partial class WelcomeOnboardingOverlay : UserControl
             : new Cursor(StandardCursorType.Hand);
     }
 
-    private void OnWelcomeLicenseBodyPointerExited(object? sender, PointerEventArgs e)
+    private void OnWelcomeLicenseBodyHoverChanged()
     {
-        WelcomeLicenseBodyHost.Cursor = new Cursor(StandardCursorType.Arrow);
+        if (!PclHover.IsHovered(WelcomeLicenseBodyHost))
+        {
+            WelcomeLicenseBodyHost.Cursor = new Cursor(StandardCursorType.Arrow);
+        }
     }
 
     private string? HitTestWelcomeLicenseLink(Point point)
