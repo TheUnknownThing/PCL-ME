@@ -194,6 +194,6 @@ internal sealed class ToolsExtensionsRightPaneViewModel(
     LauncherViewModel launcher, StandardRightPaneDescriptor descriptor)
     : RightPaneViewModel(launcher, descriptor);
 
-internal sealed class ToolsServerRightPaneViewModel(
+internal sealed class DownloadServerRightPaneViewModel(
     LauncherViewModel launcher, StandardRightPaneDescriptor descriptor)
     : RightPaneViewModel(launcher, descriptor);

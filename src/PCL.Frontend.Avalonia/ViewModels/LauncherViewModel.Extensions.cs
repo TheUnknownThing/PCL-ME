@@ -59,8 +59,8 @@ internal sealed partial class LauncherViewModel
         foreach (var item in group.Items)
         {
             var route = new LauncherFrontendRoute(group.Page, item.Subpage);
-            if (route == new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsServer)
-                && !IsToolsServerVisible)
+            if (route == new LauncherFrontendRoute(LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadServer)
+                && !IsDownloadServerVisible)
             {
                 continue;
             }

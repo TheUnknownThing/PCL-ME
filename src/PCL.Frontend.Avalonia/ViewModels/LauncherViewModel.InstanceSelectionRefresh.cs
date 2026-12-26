@@ -117,9 +117,17 @@ internal sealed partial class LauncherViewModel
 
     private string GetDisplayedLaunchInstanceName()
     {
-        return _hasOptimisticLaunchInstanceName
-            ? _optimisticLaunchInstanceName
-            : _launchComposition.InstanceName;
+        if (_hasOptimisticLaunchInstanceName)
+        {
+            return _optimisticLaunchInstanceName;
+        }
+
+        if (_instanceComposition?.Selection is { HasSelection: true, InstanceName.Length: > 0 } selection)
+        {
+            return selection.InstanceName;
+        }
+
+        return _launchComposition.InstanceName;
     }
 
     private void RaiseLaunchInstanceDisplayProperties()
@@ -163,6 +171,8 @@ internal sealed partial class LauncherViewModel
 
                 _instanceComposition = refreshedState.InstanceComposition;
                 _instanceCompositionLoadMode = loadMode;
+                SyncSelectedServerInstanceFromComposition();
+                RefreshLauncherState(string.Empty);
                 SetInstanceResourceLoading(false);
                 ReloadToolsComposition();
                 ReloadVersionSavesComposition();

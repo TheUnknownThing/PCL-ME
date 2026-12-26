@@ -19,6 +19,7 @@
             Text="{Binding InstanceOverviewOpenSavesFolderText}" />
         <ui:PclButton
             MinWidth="140"
+            IsVisible="{Binding ShowInstanceOverviewModsFolderShortcut}"
             Command="{Binding OpenInstanceModsFolderCommand}"
             Text="{Binding InstanceOverviewOpenModsFolderText}" />
       </WrapPanel>

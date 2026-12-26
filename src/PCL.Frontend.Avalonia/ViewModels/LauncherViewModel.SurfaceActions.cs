@@ -86,7 +86,7 @@ internal sealed partial class LauncherViewModel
             return;
         }
 
-        if (IsCurrentStandardRightPane(StandardRightPaneKind.ToolsServer) && string.Equals(command, "refresh", StringComparison.Ordinal))
+        if (IsCurrentStandardRightPane(StandardRightPaneKind.DownloadServer) && string.Equals(command, "refresh", StringComparison.Ordinal))
         {
             RefreshToolsServerSurface();
             return;

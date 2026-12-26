@@ -122,9 +122,9 @@ shell:
       tools_extensions:
         title: "扩展"
         summary: "管理可选功能、设置和扩展包。"
-      tools_server:
-        title: 本地服务器
-        summary: 一键下载服务端核心、配置环境并启动本地 Minecraft 服务器。
+      download_server:
+        title: 服务端下载
+        summary: 下载或导入 Minecraft 本地服务端实例，纳入启动页与版本列表统一管理。
       setup_launcher_misc:
         title: 杂项
         summary: 调整零散的启动器行为。
@@ -596,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: 较少使用
       regular: 常规
+      servers: 服务端
     left:
       folders: 文件夹
       shortcuts: 快捷操作
@@ -642,6 +643,9 @@ shell:
         pick_title: 选择整合包压缩包
         task_queued: 已加入任务队列：{task}
         title: 导入整合包
+      import_server:
+        description: 导入已有服务端核心 JAR 或关联外部 Forge/NeoForge 服务端目录。
+        title: 导入服务端
       trash:
         description: 打开系统回收站或废纸篓。
         title: 回收站
@@ -653,6 +657,7 @@ shell:
       favorite: 收藏
       hidden: 隐藏
       rarely_used: 较少使用
+      server: 服务端
     tasks:
       install_modpack: 整合包安装：{name}
   task_manager:
@@ -865,12 +870,14 @@ shell:
         unsupported: 该百宝箱操作在 Avalonia 前端中暂未支持。
     server:
       cards:
-        create: 一键创建 / 导入服务器
+        create: 下载并安装服务端
+        import: 导入已有服务端
         manage: 服务器控制
         console: 实时控制台
         settings: 服务器配置
       create:
-        description: 自动下载 Vanilla 原版、Paper 插件服或 Fabric 模组服核心并一键启动，也可导入已有的服务端 JAR 或 Forge/NeoForge 服务端目录。
+        description: 自动下载 Vanilla 原版、Paper 插件服或 Fabric 模组服核心，并作为服务端实例安装到当前游戏文件夹中。
+        import_description: 导入独立服务端核心 JAR，或直接关联已有的服务端目录（含 Forge / NeoForge 服务端，无需复制世界存档）。
         name_label: 服务器名称
         name_default: 我的服务器
         core_label: 服务端核心
@@ -880,7 +887,8 @@ shell:
         level_name_label: 世界目录 (level-name)
         online_mode_label: 开启正版验证 (online-mode)
         eula_label: 我已阅读并同意 Minecraft EULA 最终用户许可协议 (https://aka.ms/MinecraftEULA)
-        start_button: 一键创建并启动
+        install_only_button: 安装服务端
+        start_button: 安装并立即启动
         import_jar_button: 导入核心 JAR
         import_folder_button: 导入服务端目录
       cores:
@@ -905,6 +913,8 @@ shell:
         open_world_button: 世界目录
         export_script_button: 生成启动脚本
         delete_button: 删除
+        background_running_banner: 本地服务器“{name}”正在后台运行中。
+        switch_to_running_button: 查看控制台
       status:
         stopped: 已停止
         preparing: 准备环境中
@@ -960,6 +970,7 @@ shell:
           prompt: 请输入该服务端实例的新显示名称：
         import_jar_title: 选择服务端核心 JAR 文件
         import_folder_title: 选择已有服务端目录
+        pick_client_prompt: 请选择要启动并直连进入该本地服务器的客户端实例：
       diagnostics:
         banner_text: 检测到异常退出或崩溃报告：{headline}
         dialog_title: 服务端崩溃与日志诊断 — {name}
@@ -980,6 +991,7 @@ shell:
         deleted: 已移除服务器“{name}”。
         another_running: 服务器“{name}”正在运行中，请先停止该服务器再启动其他服务端。
         no_client_instance: 请先选择或安装一个 Minecraft 客户端实例，再使用一键进服。
+        stop_before_modify: 服务器正在运行中，请先停止该服务器再执行重命名或删除。
       tasks:
         download_core_title: 下载 {core} 服务端核心 ({version})
   startup:
@@ -1891,7 +1903,7 @@ setup:
         setup_update: 软件更新
         tools: 工具
         tools_help: 帮助
-        tools_server: 本地服务器
+        download_server: 服务端下载
         tools_test: 百宝箱
       reactions:
         hidden: 已隐藏 {title}。

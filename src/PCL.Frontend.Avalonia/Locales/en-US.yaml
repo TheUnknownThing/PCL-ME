@@ -122,9 +122,9 @@ shell:
       tools_extensions:
         title: "Extensions"
         summary: "Manage optional features, settings, and extension packages."
-      tools_server:
-        title: Local Server
-        summary: Create, import, and start a local Minecraft server in one click.
+      download_server:
+        title: Install Server
+        summary: Download or import a dedicated Minecraft server into your instance list.
       setup_launcher_misc:
         title: Misc
         summary: Adjust miscellaneous launcher behaviors.
@@ -596,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: Rarely Used
       regular: Regular
+      servers: Servers
     left:
       folders: Folders
       shortcuts: Shortcuts
@@ -642,6 +643,9 @@ shell:
         pick_title: Select Modpack Archive
         task_queued: "Queued task: {task}"
         title: Import Modpack
+      import_server:
+        description: Import an existing server core JAR or Forge/NeoForge server folder.
+        title: Import Server
       trash:
         description: Open the system recycle bin or trash.
         title: Recycle Bin
@@ -653,6 +657,7 @@ shell:
       favorite: Favorite
       hidden: Hidden
       rarely_used: Rarely Used
+      server: Server
     tasks:
       install_modpack: "Modpack Install: {name}"
   task_manager:
@@ -865,12 +870,14 @@ shell:
         unsupported: This toolbox action is not yet supported in the Avalonia frontend.
     server:
       cards:
-        create: Quick Create or Import Server
+        create: Download & Install Server
+        import: Import Existing Server
         manage: Server Control
         console: Live Server Console
         settings: Server Configuration
       create:
-        description: Download an official Vanilla, Paper, or Fabric server core and launch it immediately, or import an existing server JAR or Forge/NeoForge folder.
+        description: Download an official Vanilla, Paper, or Fabric dedicated server core directly into your current game folder as a launchable server instance.
+        import_description: Import a standalone server JAR or link an existing server folder (including Forge/NeoForge servers) without copying world files.
         name_label: Server Name
         name_default: Minecraft Server
         core_label: Server Core
@@ -880,7 +887,8 @@ shell:
         level_name_label: World Folder (level-name)
         online_mode_label: Online authentication (online-mode)
         eula_label: I agree to the Minecraft EULA (https://aka.ms/MinecraftEULA)
-        start_button: Create & Start
+        install_only_button: Install Server
+        start_button: Install & Start
         import_jar_button: Import Server JAR
         import_folder_button: Import Server Folder
       cores:
@@ -905,6 +913,8 @@ shell:
         open_world_button: World Folder
         export_script_button: Export Script
         delete_button: Delete
+        background_running_banner: Local server '{name}' is running in the background.
+        switch_to_running_button: Open Console
       status:
         stopped: Stopped
         preparing: Preparing
@@ -960,6 +970,7 @@ shell:
           prompt: Enter a new display name for this server instance.
         import_jar_title: Select Server Core JAR
         import_folder_title: Select Existing Server Folder
+        pick_client_prompt: Choose a Minecraft client instance to launch and connect to this local server.
       diagnostics:
         banner_text: 'Crash or fault detected: {headline}'
         dialog_title: 'Server Diagnostics — {name}'
@@ -980,6 +991,7 @@ shell:
         deleted: Removed server '{name}'.
         another_running: Server '{name}' is currently running. Stop it before starting another server.
         no_client_instance: Select or install a Minecraft client instance first before joining.
+        stop_before_modify: Stop the running server before renaming or deleting this server instance.
       tasks:
         download_core_title: Download {core} Server ({version})
   startup:
@@ -1891,7 +1903,7 @@ setup:
         setup_update: Software Update
         tools: Tools
         tools_help: Help
-        tools_server: Local Server
+        download_server: Server Download
         tools_test: Toolbox
       reactions:
         hidden: Hidden {title}.

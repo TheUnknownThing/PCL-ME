@@ -122,9 +122,9 @@ shell:
       tools_extensions:
         title: "확장 기능"
         summary: "선택 기능, 설정 및 확장 패키지를 관리합니다."
-      tools_server:
-        title: 로컬 서버
-        summary: 원클릭으로 로컬 Minecraft 서버를 생성, 가져오기 및 시작합니다.
+      download_server:
+        title: 서버 설치
+        summary: 전용 Minecraft 서버를 다운로드하거나 인스턴스 목록으로 가져옵니다.
       setup_launcher_misc:
         title: 기타
         summary: 기타 런처 동작을 조정합니다.
@@ -596,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: 거의 사용되지 않음
       regular: 정기적인
+      servers: 서버
     left:
       folders: 폴더
       shortcuts: 바로가기
@@ -642,6 +643,9 @@ shell:
         pick_title: Modpack 아카이브 선택
         task_queued: "대기 중인 작업: {task}"
         title: 모드팩 가져오기
+      import_server:
+        description: 기존 서버 코어 JAR 또는 Forge/NeoForge 서버 폴더를 가져옵니다.
+        title: 서버 가져오기
       trash:
         description: 시스템 휴지통이나 휴지통을 엽니다.
         title: 휴지통
@@ -653,6 +657,7 @@ shell:
       favorite: 가장 좋아하는
       hidden: 숨겨진
       rarely_used: 거의 사용되지 않음
+      server: 서버
     tasks:
       install_modpack: "Modpack 설치: {name}"
   task_manager:
@@ -865,12 +870,14 @@ shell:
         unsupported: 이 도구 상자 작업은 아직 Avalonia 프런트엔드에서 지원되지 않습니다.
     server:
       cards:
-        create: 서버 빠른 생성 및 가져오기
+        create: 서버 다운로드 및 설치
+        import: 기존 서버 가져오기
         manage: 서버 제어
         console: 실시간 서버 콘솔
         settings: 서버 설정
       create:
-        description: Vanilla, Paper 또는 Fabric 서버 코어를 다운로드해 바로 실행하거나 기존 서버 JAR 및 Forge/NeoForge 폴더를 가져옵니다.
+        description: Vanilla, Paper 또는 Fabric 데디케이티드 서버 코어를 현재 게임 폴더의 서버 인스턴스로 바로 다운로드합니다.
+        import_description: 독립 서버 JAR 파일을 가져오거나 기존 서버 폴더(Forge/NeoForge 포함)를 월드 복사 없이 연결합니다.
         name_label: 서버 이름
         name_default: Minecraft 서버
         core_label: 서버 코어
@@ -880,7 +887,8 @@ shell:
         level_name_label: 월드 폴더 (level-name)
         online_mode_label: 정품 인증 사용 (online-mode)
         eula_label: Minecraft EULA에 동의합니다 (https://aka.ms/MinecraftEULA)
-        start_button: 원클릭 생성 및 시작
+        install_only_button: 서버 설치
+        start_button: 설치 및 시작
         import_jar_button: 서버 JAR 가져오기
         import_folder_button: 서버 폴더 가져오기
       cores:
@@ -905,6 +913,8 @@ shell:
         open_world_button: 월드 폴더
         export_script_button: 실행 스크립트 생성
         delete_button: 삭제
+        background_running_banner: "로컬 서버 '{name}'이(가) 백그라운드에서 실행 중입니다."
+        switch_to_running_button: 콘솔 열기
       status:
         stopped: 중지됨
         preparing: 준비 중
@@ -960,6 +970,7 @@ shell:
           prompt: 이 서버 인스턴스의 새 표시 이름을 입력하세요.
         import_jar_title: 서버 코어 JAR 파일 선택
         import_folder_title: 기존 서버 폴더 선택
+        pick_client_prompt: 이 로컬 서버에 접속할 Minecraft 클라이언트 인스턴스를 선택하세요.
       diagnostics:
         banner_text: '비정상 종료 또는 크래시 감지됨: {headline}'
         dialog_title: '서버 진단 — {name}'
@@ -980,6 +991,7 @@ shell:
         deleted: "'{name}' 서버가 제거되었습니다."
         another_running: "'{name}' 서버가 이미 실행 중입니다. 먼저 정지한 후 다른 서버를 시작하세요."
         no_client_instance: 먼저 접속에 사용할 Minecraft 클라이언트 인스턴스를 선택하거나 설치하세요.
+        stop_before_modify: 서버 인스턴스의 이름을 변경하거나 삭제하기 전에 실행 중인 서버를 먼저 정지하세요.
       tasks:
         download_core_title: '{core} 서버 코어 다운로드 ({version})'
   startup:
@@ -1889,7 +1901,7 @@ setup:
         setup_update: 소프트웨어 업데이트
         tools: 도구
         tools_help: 돕다
-        tools_server: 로컬 서버
+        download_server: 서버 다운로드
         tools_test: 도구 상자
       reactions:
         hidden: "{title}을 숨겼습니다."

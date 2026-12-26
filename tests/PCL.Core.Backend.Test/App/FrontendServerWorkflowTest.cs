@@ -93,6 +93,70 @@ public sealed class FrontendServerWorkflowTest
     }
 
     [TestMethod]
+    public void ServerInstance_IntegratesIntoLauncherVersions_AndSharesModAndWorldComposition()
+    {
+        using var env = new ServerWorkflowTestEnvironment();
+        var runtimePaths = env.CreateRuntimePaths();
+        var launcherDir = Path.Combine(env.RootDirectory, "minecraft");
+        Directory.CreateDirectory(launcherDir);
+
+        var localConfig = runtimePaths.OpenLocalConfigProvider();
+        localConfig.Set("LaunchFolderSelect", launcherDir);
+        localConfig.Sync();
+
+        // 1. Import a standalone Fabric server JAR into <launcherDir>/versions/<instanceName>/
+        var incomingDir = Path.Combine(env.RootDirectory, "incoming");
+        Directory.CreateDirectory(incomingDir);
+        var fabricJar = Path.Combine(incomingDir, "fabric-server-mc.1.21.4.jar");
+        CreateJarWithEmbeddedVersionJson(fabricJar, "1.21.4");
+
+        var importedFabric = FrontendServerStorageService.ImportIntoLauncherDirectory(launcherDir, fabricJar, "My Fabric Server");
+        Assert.IsTrue(importedFabric.IsManagedDirectory);
+        Assert.IsTrue(FrontendRuntimePaths.IsRecognizedInstanceDirectory(importedFabric.ResolvedInstanceDirectory));
+        Assert.AreEqual(MinecraftServerCoreKind.Fabric, importedFabric.Metadata.CoreKind);
+
+        // Configure custom world folder + place a Fabric mod in <serverDir>/mods/
+        FrontendServerStorageService.SaveServerInstance(
+            importedFabric.ResolvedInstanceDirectory,
+            importedFabric.Metadata,
+            importedFabric.Properties with { LevelName = "season_world" });
+
+        var worldDir = Path.Combine(importedFabric.Metadata.DirectoryPath, "season_world");
+        Directory.CreateDirectory(worldDir);
+        File.WriteAllText(Path.Combine(worldDir, "level.dat"), "stub");
+
+        var modsDir = Path.Combine(importedFabric.Metadata.DirectoryPath, "mods");
+        Directory.CreateDirectory(modsDir);
+        CreateSampleFabricModJar(Path.Combine(modsDir, "lithium-fabric.jar"), "lithium", "Lithium");
+
+        localConfig.Set("LaunchInstanceSelect", Path.GetFileName(importedFabric.ResolvedInstanceDirectory));
+        localConfig.Sync();
+
+        var composition = FrontendInstanceCompositionService.Compose(runtimePaths);
+        Assert.IsTrue(composition.Selection.HasSelection);
+        Assert.IsTrue(composition.Selection.IsServer);
+        Assert.IsTrue(composition.Selection.IsModable);
+        Assert.AreEqual("1.21.4", composition.Selection.VanillaVersion);
+        Assert.AreEqual(1, composition.Mods.Entries.Count);
+        Assert.AreEqual(1, composition.World.Entries.Count);
+        Assert.AreEqual("season_world", composition.World.Entries[0].Title);
+
+        // 2. Link an external Forge server directory into <launcherDir>/versions/ without copying world data
+        var externalForgeDir = Path.Combine(env.RootDirectory, "external-forge-srv");
+        var forgeArgDir = Path.Combine(externalForgeDir, "libraries", "net", "minecraftforge", "forge", "1.20.1-47.3.0");
+        Directory.CreateDirectory(forgeArgDir);
+        File.WriteAllText(Path.Combine(forgeArgDir, "unix_args.txt"), "-cp ...");
+        File.WriteAllText(Path.Combine(forgeArgDir, "win_args.txt"), "-cp ...");
+
+        var linkedForge = FrontendServerStorageService.ImportIntoLauncherDirectory(launcherDir, externalForgeDir, "Linked Forge");
+        Assert.IsFalse(linkedForge.IsManagedDirectory);
+        Assert.AreEqual(Path.GetFullPath(externalForgeDir), Path.GetFullPath(linkedForge.Metadata.DirectoryPath));
+        Assert.AreNotEqual(
+            Path.GetFullPath(linkedForge.ResolvedInstanceDirectory),
+            Path.GetFullPath(linkedForge.Metadata.DirectoryPath));
+    }
+
+    [TestMethod]
     public async Task SessionManager_StartsCrossPlatformProcess_StreamsOutput_SendsCommands_AndStopsGracefully()
     {
         using var env = new ServerWorkflowTestEnvironment();
@@ -230,6 +294,15 @@ public sealed class FrontendServerWorkflowTest
         var entry = archive.CreateEntry("version.json");
         using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
         writer.Write($$"""{"id": "{{versionId}}", "name": "{{versionId}}"}""");
+    }
+
+    private static void CreateSampleFabricModJar(string jarPath, string modId, string name)
+    {
+        using var stream = File.Create(jarPath);
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
+        var entry = archive.CreateEntry("fabric.mod.json");
+        using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+        writer.Write($$"""{"schemaVersion": 1, "id": "{{modId}}", "version": "0.14.0", "name": "{{name}}"}""");
     }
 
     private sealed class ServerWorkflowTestEnvironment : IDisposable

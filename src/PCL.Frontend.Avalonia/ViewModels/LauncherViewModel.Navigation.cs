@@ -769,6 +769,10 @@ internal sealed partial class LauncherViewModel
         {
             ReloadActiveSetupSurface(applyAppearance: false);
         }
+        else if (route is { Page: LauncherFrontendPageKey.Download, Subpage: LauncherFrontendSubpageKey.DownloadServer })
+        {
+            InitializeToolsServerSurface(activateSurface: true);
+        }
         else if (route.Page == LauncherFrontendPageKey.Tools)
         {
             ReloadActiveToolsSurface();

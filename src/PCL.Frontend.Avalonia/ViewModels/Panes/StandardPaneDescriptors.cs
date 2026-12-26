@@ -44,7 +44,7 @@ internal enum StandardRightPaneKind
     TaskManager = 31,
     ToolsExtensions = 32,
     Extension = 33,
-    ToolsServer = 34
+    DownloadServer = 34
 }
 
 internal enum StandardRightPaneGroup

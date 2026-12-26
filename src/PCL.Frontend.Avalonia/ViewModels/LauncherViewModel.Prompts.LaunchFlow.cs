@@ -30,6 +30,12 @@ internal sealed partial class LauncherViewModel
     private async Task HandleLaunchRequestedAsync()
     {
         _launcherActionService.FlushPendingSettings();
+        if (IsSelectedInstanceServer)
+        {
+            await ToggleToolsServerRunStateAsync();
+            return;
+        }
+
         if (_isLaunchInProgress)
         {
             AddActivity(T("shell.prompts.activities.launch_in_progress.title"), T("shell.prompts.activities.launch_in_progress.body"));

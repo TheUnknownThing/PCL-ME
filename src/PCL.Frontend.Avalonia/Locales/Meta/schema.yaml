@@ -122,7 +122,7 @@ shell:
       tools_extensions:
         title: []
         summary: []
-      tools_server:
+      download_server:
         title: []
         summary: []
       setup_launcher_misc:
@@ -679,6 +679,7 @@ shell:
         quilt: []
       rarely_used: []
       regular: []
+      servers: []
     left:
       folders: []
       shortcuts: []
@@ -732,6 +733,9 @@ shell:
         task_queued:
           - task
         title: []
+      import_server:
+        description: []
+        title: []
       trash:
         description: []
         title: []
@@ -743,6 +747,7 @@ shell:
       favorite: []
       hidden: []
       rarely_used: []
+      server: []
     tasks:
       install_modpack:
         - name
@@ -996,11 +1001,13 @@ shell:
     server:
       cards:
         create: []
+        import: []
         manage: []
         console: []
         settings: []
       create:
         description: []
+        import_description: []
         name_label: []
         name_default: []
         core_label: []
@@ -1010,6 +1017,7 @@ shell:
         level_name_label: []
         online_mode_label: []
         eula_label: []
+        install_only_button: []
         start_button: []
         import_jar_button: []
         import_folder_button: []
@@ -1035,6 +1043,9 @@ shell:
         open_world_button: []
         export_script_button: []
         delete_button: []
+        background_running_banner:
+        - name
+        switch_to_running_button: []
       status:
         stopped: []
         preparing: []
@@ -1095,6 +1106,7 @@ shell:
           prompt: []
         import_jar_title: []
         import_folder_title: []
+        pick_client_prompt: []
       diagnostics:
         banner_text:
         - headline
@@ -1131,6 +1143,7 @@ shell:
         another_running:
         - name
         no_client_instance: []
+        stop_before_modify: []
       tasks:
         download_core_title:
         - core
@@ -2123,7 +2136,7 @@ setup:
         setup_update: []
         tools: []
         tools_help: []
-        tools_server: []
+        download_server: []
         tools_test: []
       reactions:
         hidden:

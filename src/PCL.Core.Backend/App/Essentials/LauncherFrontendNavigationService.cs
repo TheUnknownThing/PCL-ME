@@ -79,6 +79,7 @@ public static class LauncherFrontendNavigationService
                 CreateSidebarGroup(
                     LauncherFrontendPageKey.Download,
                     LauncherFrontendSubpageKey.DownloadInstall,
+                    LauncherFrontendSubpageKey.DownloadServer,
                     LauncherFrontendSubpageKey.DownloadMod,
                     LauncherFrontendSubpageKey.DownloadPack,
                     LauncherFrontendSubpageKey.DownloadDataPack,
@@ -110,7 +111,6 @@ public static class LauncherFrontendNavigationService
                 CreateSidebarGroup(
                     LauncherFrontendPageKey.Tools,
                     LauncherFrontendSubpageKey.ToolsTest,
-                    LauncherFrontendSubpageKey.ToolsServer,
                     LauncherFrontendSubpageKey.ToolsLauncherHelp,
                     LauncherFrontendSubpageKey.ToolsExtensions),
                 CreateSidebarGroup(
@@ -424,6 +424,7 @@ public enum LauncherFrontendSubpageKey
     DownloadLiteLoader = 16,
     DownloadLabyMod = 17,
     DownloadLegacyFabric = 18,
+    DownloadServer = 19,
     SetupLaunch = 101,
     SetupUI = 102,
     SetupGameManage = 103,
@@ -438,7 +439,6 @@ public enum LauncherFrontendSubpageKey
     ToolsLauncherHelp = 201,
     ToolsTest = 202,
     ToolsExtensions = 203,
-    ToolsServer = 204,
     VersionOverall = 301,
     VersionSetup = 302,
     VersionExport = 303,

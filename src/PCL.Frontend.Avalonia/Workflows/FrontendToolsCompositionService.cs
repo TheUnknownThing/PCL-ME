@@ -68,12 +68,12 @@ internal static class FrontendToolsCompositionService
             : configuredFolder;
         var locale = i18n.Locale;
         var localConfig = runtimePaths.OpenLocalConfigProvider();
-        var isToolsServerHidden = !forceShowHiddenItems &&
-                                  ((localConfig.Exists("UiHiddenToolsServer") && localConfig.Get<bool>("UiHiddenToolsServer")) ||
-                                   (localConfig.Exists("UiHiddenPageTools") && localConfig.Get<bool>("UiHiddenPageTools")));
+        var isDownloadServerHidden = !forceShowHiddenItems &&
+                                     ((localConfig.Exists("UiHiddenDownloadServer") && localConfig.Get<bool>("UiHiddenDownloadServer")) ||
+                                      (localConfig.Exists("UiHiddenPageDownload") && localConfig.Get<bool>("UiHiddenPageDownload")));
 
         var toolboxActions = new List<FrontendToolboxActionDefinition>();
-        if (!isToolsServerHidden)
+        if (!isDownloadServerHidden)
         {
             toolboxActions.Add(
                 new FrontendToolboxActionDefinition(

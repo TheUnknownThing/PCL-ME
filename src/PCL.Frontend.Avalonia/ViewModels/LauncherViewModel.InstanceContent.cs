@@ -252,10 +252,18 @@ internal sealed partial class LauncherViewModel
     public bool CanDeleteSelectedInstanceResources => HasSelectedInstanceResources;
 
     public ActionCommand OpenInstanceWorldFolderCommand => new(() =>
+    {
+        if (IsSelectedInstanceServer)
+        {
+            OpenToolsServerWorldFolder();
+            return;
+        }
+
         OpenInstanceDirectoryTarget(
             SD("instance.content.world.actions.open_folder"),
             _instanceComposition.Selection.HasSelection ? Path.Combine(_instanceComposition.Selection.IndieDirectory, "saves") : string.Empty,
-            SD("instance.content.world.errors.no_directory")));
+            SD("instance.content.world.errors.no_directory"));
+    });
 
     public ActionCommand PasteInstanceWorldClipboardCommand => new(() => _ = PasteInstanceWorldClipboardAsync());
 

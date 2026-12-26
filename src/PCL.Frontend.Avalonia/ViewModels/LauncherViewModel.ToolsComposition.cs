@@ -77,7 +77,7 @@ internal sealed partial class LauncherViewModel
             {
                 InitializeToolsTestSurface();
                 InitializeToolsServerSurface(
-                    activateSurface: _currentRoute is { Page: LauncherFrontendPageKey.Tools, Subpage: LauncherFrontendSubpageKey.ToolsServer });
+                    activateSurface: _currentRoute is { Page: LauncherFrontendPageKey.Download, Subpage: LauncherFrontendSubpageKey.DownloadServer });
                 RefreshHelpTopics();
                 RefreshHelpDetailSurface();
             }
@@ -136,9 +136,6 @@ internal sealed partial class LauncherViewModel
         switch (_currentRoute.Subpage)
         {
             case LauncherFrontendSubpageKey.ToolsExtensions:
-                break;
-            case LauncherFrontendSubpageKey.ToolsServer:
-                InitializeToolsServerSurface();
                 break;
             case LauncherFrontendSubpageKey.ToolsLauncherHelp:
                 RefreshHelpTopics();
@@ -226,10 +223,10 @@ internal sealed partial class LauncherViewModel
     private void RefreshVisibleToolboxActions(IReadOnlyList<FrontendToolboxActionDefinition>? definitions = null)
     {
         var source = definitions ?? _toolsComposition.Test.ToolboxActions;
-        var showToolsServer = IsToolsServerVisible;
+        var showDownloadServer = IsDownloadServerVisible;
         ReplaceItems(
             ToolboxActions,
-            source.Where(action => showToolsServer || !string.Equals(action.ActionKey, "quick-server", StringComparison.Ordinal))
+            source.Where(action => showDownloadServer || !string.Equals(action.ActionKey, "quick-server", StringComparison.Ordinal))
                   .Select(CreateToolboxAction));
     }
 

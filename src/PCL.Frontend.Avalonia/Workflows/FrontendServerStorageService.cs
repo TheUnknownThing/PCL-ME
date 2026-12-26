@@ -10,7 +10,13 @@ namespace PCL.Frontend.Avalonia.Workflows;
 internal sealed record FrontendServerProfile(
     MinecraftServerMetadata Metadata,
     MinecraftServerPropertiesSnapshot Properties,
-    bool IsManagedDirectory);
+    bool IsManagedDirectory,
+    string? InstanceDirectory = null)
+{
+    public string ResolvedInstanceDirectory => string.IsNullOrWhiteSpace(InstanceDirectory)
+        ? Metadata.DirectoryPath
+        : InstanceDirectory;
+}
 
 internal static class FrontendServerStorageService
 {
@@ -31,6 +37,260 @@ internal static class FrontendServerStorageService
     {
         ArgumentNullException.ThrowIfNull(runtimePaths);
         return Path.Combine(runtimePaths.DataDirectory, "Servers");
+    }
+
+    public static bool IsServerInstanceDirectory(string? instanceDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(instanceDirectory) || !Directory.Exists(instanceDirectory))
+        {
+            return false;
+        }
+
+        return File.Exists(Path.Combine(instanceDirectory, MetadataFileName));
+    }
+
+    public static FrontendServerProfile? TryLoadServerInstance(string instanceDirectory)
+    {
+        if (!IsServerInstanceDirectory(instanceDirectory))
+        {
+            return null;
+        }
+
+        var fullInstanceDir = Path.GetFullPath(instanceDirectory);
+        var metadataPath = Path.Combine(fullInstanceDir, MetadataFileName);
+        var dto = TryReadMetadataDto(metadataPath);
+        var fullWorkingDir = !string.IsNullOrWhiteSpace(dto?.WorkingDirectory)
+            ? Path.GetFullPath(dto.WorkingDirectory)
+            : fullInstanceDir;
+
+        var propertiesPath = Path.Combine(fullWorkingDir, PropertiesFileName);
+        var eulaPath = Path.Combine(fullWorkingDir, EulaFileName);
+        var properties = MinecraftServerPropertiesService.ReadPropertiesFile(propertiesPath);
+        var eulaFromFile = MinecraftServerPropertiesService.ReadEulaAcceptedFromFile(eulaPath);
+        var isManaged = string.Equals(
+            NormalizeDirectoryPath(fullWorkingDir),
+            NormalizeDirectoryPath(fullInstanceDir),
+            GetPathComparison());
+
+        var metadata = BuildMetadataFromDto(dto, fullWorkingDir, fallbackDisplayName: Path.GetFileName(fullInstanceDir));
+        if (metadata is null)
+        {
+            return null;
+        }
+
+        metadata = metadata with
+        {
+            Name = Path.GetFileName(fullInstanceDir),
+            DirectoryPath = fullWorkingDir,
+            EulaAccepted = metadata.EulaAccepted || eulaFromFile
+        };
+
+        return new FrontendServerProfile(metadata, properties, isManaged, InstanceDirectory: fullInstanceDir);
+    }
+
+    public static string AllocateServerInstanceDirectory(string launcherDirectory, string displayName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(launcherDirectory);
+
+        var versionsRoot = Path.Combine(Path.GetFullPath(launcherDirectory), "versions");
+        Directory.CreateDirectory(versionsRoot);
+
+        var baseFolderName = SanitizeFolderName(displayName);
+        var candidate = Path.Combine(versionsRoot, baseFolderName);
+        var suffix = 2;
+        while (Directory.Exists(candidate) && Directory.EnumerateFileSystemEntries(candidate).Any())
+        {
+            candidate = Path.Combine(versionsRoot, $"{baseFolderName}-{suffix}");
+            suffix++;
+        }
+
+        Directory.CreateDirectory(candidate);
+        return Path.GetFullPath(candidate);
+    }
+
+    public static FrontendServerProfile SaveServerInstance(
+        string instanceDirectory,
+        MinecraftServerMetadata metadata,
+        MinecraftServerPropertiesSnapshot properties)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(instanceDirectory);
+        ArgumentNullException.ThrowIfNull(metadata);
+        ArgumentNullException.ThrowIfNull(properties);
+
+        var fullInstanceDir = Path.GetFullPath(instanceDirectory);
+        Directory.CreateDirectory(fullInstanceDir);
+
+        var fullWorkingDir = string.IsNullOrWhiteSpace(metadata.DirectoryPath)
+            ? fullInstanceDir
+            : Path.GetFullPath(metadata.DirectoryPath);
+        Directory.CreateDirectory(fullWorkingDir);
+
+        var isManaged = string.Equals(
+            NormalizeDirectoryPath(fullWorkingDir),
+            NormalizeDirectoryPath(fullInstanceDir),
+            GetPathComparison());
+
+        var instanceName = Path.GetFileName(NormalizeDirectoryPath(fullInstanceDir));
+        var normalizedMetadata = metadata with
+        {
+            Id = string.IsNullOrWhiteSpace(metadata.Id) ? BuildStableId(fullInstanceDir) : metadata.Id,
+            Name = string.IsNullOrWhiteSpace(instanceName) ? metadata.Name.Trim() : instanceName,
+            DirectoryPath = fullWorkingDir,
+            MaxMemoryMb = Math.Clamp(metadata.MaxMemoryMb, 512, 131072),
+            MinMemoryMb = Math.Clamp(metadata.MinMemoryMb, 256, Math.Clamp(metadata.MaxMemoryMb, 512, 131072))
+        };
+
+        var storedDto = new StoredServerMetadataDto
+        {
+            Id = normalizedMetadata.Id,
+            Name = normalizedMetadata.Name,
+            WorkingDirectory = isManaged ? null : fullWorkingDir,
+            CoreKind = normalizedMetadata.CoreKind.ToString(),
+            MinecraftVersion = normalizedMetadata.MinecraftVersion,
+            CoreVersion = normalizedMetadata.CoreVersion,
+            LaunchTarget = normalizedMetadata.LaunchTarget,
+            MaxMemoryMb = normalizedMetadata.MaxMemoryMb,
+            MinMemoryMb = normalizedMetadata.MinMemoryMb,
+            JavaExecutablePath = normalizedMetadata.JavaExecutablePath,
+            CustomJvmArguments = normalizedMetadata.CustomJvmArguments,
+            UseNoGui = normalizedMetadata.UseNoGui,
+            EulaAccepted = normalizedMetadata.EulaAccepted
+        };
+
+        var metadataPath = Path.Combine(fullInstanceDir, MetadataFileName);
+        File.WriteAllText(metadataPath, JsonSerializer.Serialize(storedDto, JsonOptions), Utf8NoBom);
+
+        var propertiesPath = Path.Combine(fullWorkingDir, PropertiesFileName);
+        MinecraftServerPropertiesService.WritePropertiesFile(propertiesPath, properties);
+
+        var eulaPath = Path.Combine(fullWorkingDir, EulaFileName);
+        if (normalizedMetadata.EulaAccepted || File.Exists(eulaPath))
+        {
+            MinecraftServerPropertiesService.WriteEulaFile(eulaPath, normalizedMetadata.EulaAccepted);
+        }
+
+        return new FrontendServerProfile(normalizedMetadata, properties, isManaged, InstanceDirectory: fullInstanceDir);
+    }
+
+    public static FrontendServerProfile ImportIntoLauncherDirectory(
+        string launcherDirectory,
+        string targetFileOrDirectoryPath,
+        string? customDisplayName = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(launcherDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetFileOrDirectoryPath);
+
+        var fullLauncherDir = NormalizeDirectoryPath(launcherDirectory);
+        var versionsRoot = NormalizeDirectoryPath(Path.Combine(fullLauncherDir, "versions"));
+        var fullPath = Path.GetFullPath(targetFileOrDirectoryPath);
+
+        if (Directory.Exists(fullPath))
+        {
+            return ImportDirectoryIntoLauncherVersions(fullLauncherDir, versionsRoot, fullPath, customDisplayName);
+        }
+
+        if (!File.Exists(fullPath))
+        {
+            throw new FileNotFoundException("The selected server file or directory does not exist.", fullPath);
+        }
+
+        var parentDir = Path.GetDirectoryName(fullPath)
+                        ?? throw new InvalidOperationException("Unable to determine parent directory of server file.");
+        var looksLikeExistingServerFolder =
+            File.Exists(Path.Combine(parentDir, PropertiesFileName)) ||
+            File.Exists(Path.Combine(parentDir, EulaFileName)) ||
+            File.Exists(Path.Combine(parentDir, MetadataFileName));
+
+        if (looksLikeExistingServerFolder)
+        {
+            return ImportDirectoryIntoLauncherVersions(
+                fullLauncherDir,
+                versionsRoot,
+                parentDir,
+                customDisplayName,
+                preferredLaunchTarget: Path.GetRelativePath(parentDir, fullPath).Replace('\\', '/'));
+        }
+
+        var jarFileName = Path.GetFileName(fullPath);
+        var defaultName = string.IsNullOrWhiteSpace(customDisplayName)
+            ? Path.GetFileNameWithoutExtension(jarFileName)
+            : customDisplayName.Trim();
+        var instanceDir = AllocateServerInstanceDirectory(fullLauncherDir, defaultName);
+        var copiedJarPath = Path.Combine(instanceDir, jarFileName);
+        File.Copy(fullPath, copiedJarPath, overwrite: true);
+
+        var target = new ResolvedMinecraftServerLaunchTarget(
+            MinecraftServerLaunchTargetKind.Jar,
+            jarFileName,
+            copiedJarPath);
+        var (coreKind, mcVersion, coreVersion) = InferServerCoreAndVersion(instanceDir, target);
+        var metadata = new MinecraftServerMetadata(
+            Id: Guid.NewGuid().ToString("N"),
+            Name: Path.GetFileName(instanceDir),
+            DirectoryPath: instanceDir,
+            CoreKind: coreKind,
+            MinecraftVersion: mcVersion,
+            CoreVersion: coreVersion,
+            LaunchTarget: jarFileName,
+            MaxMemoryMb: 2048,
+            MinMemoryMb: 512,
+            JavaExecutablePath: string.Empty,
+            CustomJvmArguments: string.Empty,
+            UseNoGui: true,
+            EulaAccepted: false);
+
+        return SaveServerInstance(instanceDir, metadata, new MinecraftServerPropertiesSnapshot());
+    }
+
+    private static FrontendServerProfile ImportDirectoryIntoLauncherVersions(
+        string fullLauncherDir,
+        string versionsRoot,
+        string directoryPath,
+        string? customDisplayName,
+        string? preferredLaunchTarget = null)
+    {
+        var fullWorkingDir = NormalizeDirectoryPath(directoryPath);
+        if (string.Equals(fullWorkingDir, fullLauncherDir, GetPathComparison()) ||
+            string.Equals(fullWorkingDir, versionsRoot, GetPathComparison()))
+        {
+            throw new InvalidOperationException("Cannot import the launcher root or versions root directory directly; select a specific server folder.");
+        }
+
+        var detectedTarget = DetectRunnableTargetForAnyPlatform(fullWorkingDir, preferredLaunchTarget)
+                             ?? throw new InvalidOperationException("No runnable server JAR or Forge/NeoForge argument file was found in the selected folder.");
+
+        var isAlreadyInVersions = IsDirectChildDirectoryOf(fullWorkingDir, versionsRoot);
+        var desiredName = string.IsNullOrWhiteSpace(customDisplayName)
+            ? Path.GetFileName(fullWorkingDir)
+            : customDisplayName.Trim();
+        var instanceDir = isAlreadyInVersions
+            ? fullWorkingDir
+            : AllocateServerInstanceDirectory(fullLauncherDir, desiredName);
+
+        var existing = TryLoadProfileFromDirectory(fullWorkingDir, isManagedDirectory: isAlreadyInVersions);
+        var (inferredCore, inferredMcVersion, inferredCoreVersion) = InferServerCoreAndVersion(fullWorkingDir, detectedTarget);
+
+        var baseMetadata = existing?.Metadata ?? new MinecraftServerMetadata(
+            Id: BuildStableId(instanceDir),
+            Name: Path.GetFileName(instanceDir),
+            DirectoryPath: fullWorkingDir,
+            CoreKind: inferredCore,
+            MinecraftVersion: inferredMcVersion,
+            CoreVersion: inferredCoreVersion,
+            LaunchTarget: detectedTarget.RelativeOrFileName);
+
+        var updatedMetadata = baseMetadata with
+        {
+            Name = Path.GetFileName(instanceDir),
+            DirectoryPath = fullWorkingDir,
+            LaunchTarget = preferredLaunchTarget ?? baseMetadata.LaunchTarget ?? detectedTarget.RelativeOrFileName,
+            CoreKind = existing is null ? inferredCore : baseMetadata.CoreKind,
+            MinecraftVersion = string.IsNullOrWhiteSpace(baseMetadata.MinecraftVersion) ? inferredMcVersion : baseMetadata.MinecraftVersion
+        };
+
+        var properties = existing?.Properties
+                         ?? MinecraftServerPropertiesService.ReadPropertiesFile(Path.Combine(fullWorkingDir, PropertiesFileName));
+        return SaveServerInstance(instanceDir, updatedMetadata, properties);
     }
 
     public static IReadOnlyList<FrontendServerProfile> LoadProfiles(FrontendRuntimePaths runtimePaths)
@@ -291,6 +551,16 @@ internal static class FrontendServerStorageService
         {
             Name = newDisplayName.Trim()
         };
+
+        if (!string.IsNullOrWhiteSpace(profile.InstanceDirectory) &&
+            !string.Equals(
+                NormalizeDirectoryPath(profile.InstanceDirectory),
+                NormalizeDirectoryPath(profile.Metadata.DirectoryPath),
+                GetPathComparison()))
+        {
+            return SaveServerInstance(profile.InstanceDirectory, updatedMetadata, profile.Properties);
+        }
+
         return SaveProfile(updatedMetadata, profile.Properties, profile.IsManagedDirectory);
     }
 
@@ -514,41 +784,61 @@ internal static class FrontendServerStorageService
         return null;
     }
 
-    private static MinecraftServerMetadata? TryReadMetadataFile(string metadataPath, string fullDirectory)
+    private static StoredServerMetadataDto? TryReadMetadataDto(string metadataPath)
     {
         try
         {
-            var rawJson = File.ReadAllText(metadataPath, Encoding.UTF8);
-            var dto = JsonSerializer.Deserialize<StoredServerMetadataDto>(rawJson, JsonOptions);
-            if (dto is null)
+            if (!File.Exists(metadataPath))
             {
                 return null;
             }
 
-            if (!Enum.TryParse<MinecraftServerCoreKind>(dto.CoreKind, ignoreCase: true, out var coreKind))
-            {
-                coreKind = MinecraftServerCoreKind.CustomJar;
-            }
-
-            return new MinecraftServerMetadata(
-                Id: string.IsNullOrWhiteSpace(dto.Id) ? BuildStableId(fullDirectory) : dto.Id,
-                Name: string.IsNullOrWhiteSpace(dto.Name) ? Path.GetFileName(fullDirectory) : dto.Name,
-                DirectoryPath: fullDirectory,
-                CoreKind: coreKind,
-                MinecraftVersion: string.IsNullOrWhiteSpace(dto.MinecraftVersion) ? "1.21.4" : dto.MinecraftVersion,
-                CoreVersion: dto.CoreVersion,
-                LaunchTarget: dto.LaunchTarget,
-                MaxMemoryMb: dto.MaxMemoryMb <= 0 ? 2048 : dto.MaxMemoryMb,
-                MinMemoryMb: dto.MinMemoryMb <= 0 ? 512 : dto.MinMemoryMb,
-                JavaExecutablePath: dto.JavaExecutablePath ?? string.Empty,
-                CustomJvmArguments: dto.CustomJvmArguments ?? string.Empty,
-                UseNoGui: dto.UseNoGui ?? true,
-                EulaAccepted: dto.EulaAccepted);
+            var rawJson = File.ReadAllText(metadataPath, Encoding.UTF8);
+            return JsonSerializer.Deserialize<StoredServerMetadataDto>(rawJson, JsonOptions);
         }
         catch
         {
             return null;
         }
+    }
+
+    private static MinecraftServerMetadata? BuildMetadataFromDto(
+        StoredServerMetadataDto? dto,
+        string fullWorkingDirectory,
+        string fallbackDisplayName)
+    {
+        if (dto is null)
+        {
+            return null;
+        }
+
+        if (!Enum.TryParse<MinecraftServerCoreKind>(dto.CoreKind, ignoreCase: true, out var coreKind))
+        {
+            coreKind = MinecraftServerCoreKind.CustomJar;
+        }
+
+        return new MinecraftServerMetadata(
+            Id: string.IsNullOrWhiteSpace(dto.Id) ? BuildStableId(fullWorkingDirectory) : dto.Id,
+            Name: string.IsNullOrWhiteSpace(dto.Name) ? fallbackDisplayName : dto.Name,
+            DirectoryPath: fullWorkingDirectory,
+            CoreKind: coreKind,
+            MinecraftVersion: string.IsNullOrWhiteSpace(dto.MinecraftVersion) ? "1.21.4" : dto.MinecraftVersion,
+            CoreVersion: dto.CoreVersion,
+            LaunchTarget: dto.LaunchTarget,
+            MaxMemoryMb: dto.MaxMemoryMb <= 0 ? 2048 : dto.MaxMemoryMb,
+            MinMemoryMb: dto.MinMemoryMb <= 0 ? 512 : dto.MinMemoryMb,
+            JavaExecutablePath: dto.JavaExecutablePath ?? string.Empty,
+            CustomJvmArguments: dto.CustomJvmArguments ?? string.Empty,
+            UseNoGui: dto.UseNoGui ?? true,
+            EulaAccepted: dto.EulaAccepted);
+    }
+
+    private static MinecraftServerMetadata? TryReadMetadataFile(string metadataPath, string fullDirectory)
+    {
+        return BuildMetadataFromDto(
+            TryReadMetadataDto(metadataPath),
+            fullDirectory,
+            Path.GetFileName(fullDirectory));
     }
 
     private static IReadOnlyList<string> LoadExternalServerDirectories(FrontendRuntimePaths runtimePaths)
@@ -660,6 +950,7 @@ internal static class FrontendServerStorageService
     {
         public string? Id { get; set; }
         public string? Name { get; set; }
+        public string? WorkingDirectory { get; set; }
         public string? CoreKind { get; set; }
         public string? MinecraftVersion { get; set; }
         public string? CoreVersion { get; set; }

@@ -122,9 +122,9 @@ shell:
       tools_extensions:
         title: "Erweiterungen"
         summary: "Optionale Funktionen, Einstellungen und Erweiterungspakete verwalten."
-      tools_server:
-        title: Lokaler Server
-        summary: Lokalen Minecraft-Server mit einem Klick erstellen, importieren und starten.
+      download_server:
+        title: Server installieren
+        summary: Dedizierten Minecraft-Server herunterladen oder als Instanz importieren.
       setup_launcher_misc:
         title: Sonstiges
         summary: "Verschiedene Launcher-Verhaltensweisen anpassen."
@@ -596,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: Selten verwendet
       regular: Regulär
+      servers: Server
     left:
       folders: Ordner
       shortcuts: Verknüpfungen
@@ -642,6 +643,9 @@ shell:
         pick_title: Modpack-Archiv auswählen
         task_queued: "Aufgabe in Warteschlange: {task}"
         title: Modpack importieren
+      import_server:
+        description: Vorhandene Serverkern-JAR oder Forge/NeoForge-Serverordner importieren.
+        title: Server importieren
       trash:
         description: Den Systempapierkorb öffnen.
         title: Papierkorb
@@ -653,6 +657,7 @@ shell:
       favorite: Favorit
       hidden: Ausgeblendet
       rarely_used: Selten verwendet
+      server: Server
     tasks:
       install_modpack: "Modpack-Installation: {name}"
   task_manager:
@@ -865,12 +870,14 @@ shell:
         unsupported: Diese Werkzeugkasten-Aktion wird im Avalonia-Frontend noch nicht unterstützt.
     server:
       cards:
-        create: Server schnell erstellen oder importieren
+        create: Server herunterladen & installieren
+        import: Vorhandenen Server importieren
         manage: Serversteuerung
         console: Live-Serverkonsole
         settings: Serverkonfiguration
       create:
-        description: Laden Sie einen Vanilla-, Paper- oder Fabric-Serverkern herunter und starten Sie ihn sofort, oder importieren Sie eine vorhandene Server-JAR bzw. einen Forge/NeoForge-Ordner.
+        description: Laden Sie einen Vanilla-, Paper- oder Fabric-Serverkern direkt als startbare Serverinstanz in Ihren Spielordner herunter.
+        import_description: Importieren Sie eine einzelne Server-JAR oder verknüpfen Sie einen vorhandenen Serverordner (inkl. Forge/NeoForge) ohne Weltdaten zu kopieren.
         name_label: Servername
         name_default: Minecraft-Server
         core_label: Serverkern
@@ -880,7 +887,8 @@ shell:
         level_name_label: Weltordner (level-name)
         online_mode_label: Online-Authentifizierung (online-mode)
         eula_label: Ich stimme der Minecraft-EULA zu (https://aka.ms/MinecraftEULA)
-        start_button: Erstellen & starten
+        install_only_button: Server installieren
+        start_button: Installieren & starten
         import_jar_button: Server-JAR importieren
         import_folder_button: Serverordner importieren
       cores:
@@ -905,6 +913,8 @@ shell:
         open_world_button: Weltordner
         export_script_button: Startskript erstellen
         delete_button: Löschen
+        background_running_banner: Lokaler Server „{name}“ läuft im Hintergrund.
+        switch_to_running_button: Konsole öffnen
       status:
         stopped: Gestoppt
         preparing: Vorbereitung
@@ -960,6 +970,7 @@ shell:
           prompt: Geben Sie einen neuen Anzeigenamen für diese Serverinstanz ein.
         import_jar_title: Serverkern-JAR auswählen
         import_folder_title: Vorhandenen Serverordner auswählen
+        pick_client_prompt: Wählen Sie eine Minecraft-Client-Instanz zum Starten und Verbinden aus.
       diagnostics:
         banner_text: 'Absturz oder Fehler erkannt: {headline}'
         dialog_title: 'Serverdiagnose — {name}'
@@ -980,6 +991,7 @@ shell:
         deleted: Server „{name}“ entfernt.
         another_running: Server „{name}“ läuft bereits. Bitte stoppen Sie ihn zuerst.
         no_client_instance: Wählen oder installieren Sie zuerst eine Minecraft-Client-Instanz.
+        stop_before_modify: Stoppen Sie den laufenden Server vor dem Umbenennen oder Löschen.
       tasks:
         download_core_title: '{core}-Server herunterladen ({version})'
   startup:
@@ -1889,7 +1901,7 @@ setup:
         setup_update: Software-Update
         tools: Werkzeuge
         tools_help: Hilfe
-        tools_server: Lokaler Server
+        download_server: Server-Download
         tools_test: Werkzeugkasten
       reactions:
         hidden: "{title} ausgeblendet."

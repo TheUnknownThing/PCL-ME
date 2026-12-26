@@ -28,9 +28,9 @@ internal sealed partial class LauncherViewModel
 
     public bool IsLaunchProfilePopupVisible => ShowLaunchProfileSelection || ShowLaunchProfileChooser || ShowLaunchOfflineEditor || ShowLaunchMicrosoftEditor || ShowLaunchAuthlibEditor;
 
-    public bool ShowLaunchProfileSidebarSummary => HasSelectedLaunchProfile;
+    public bool ShowLaunchProfileSidebarSummary => !IsSelectedInstanceServer && HasSelectedLaunchProfile;
 
-    public bool ShowLaunchProfileSidebarEmptyState => !HasSelectedLaunchProfile;
+    public bool ShowLaunchProfileSidebarEmptyState => !IsSelectedInstanceServer && !HasSelectedLaunchProfile;
 
     public string LaunchProfilePopupTitle => GetEffectiveLaunchProfileSurface() switch
     {

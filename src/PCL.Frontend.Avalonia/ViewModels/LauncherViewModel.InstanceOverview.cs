@@ -136,20 +136,46 @@ internal sealed partial class LauncherViewModel
     public ActionCommand OpenInstanceFolderCommand => new(() =>
         OpenInstanceTarget(
             SD("instance.overview.shortcuts.instance_folder"),
-            _instanceComposition.Selection.InstanceDirectory,
+            _instanceComposition.Selection.IsServer
+                ? _instanceComposition.Selection.IndieDirectory
+                : _instanceComposition.Selection.InstanceDirectory,
             SD("instance.overview.messages.no_instance_selected")));
 
     public ActionCommand OpenInstanceSavesFolderCommand => new(() =>
+    {
+        if (IsSelectedInstanceServer)
+        {
+            OpenToolsServerWorldFolder();
+            return;
+        }
+
         OpenInstanceDirectoryTarget(
             SD("instance.overview.shortcuts.saves_folder"),
             _instanceComposition.Selection.HasSelection ? Path.Combine(_instanceComposition.Selection.IndieDirectory, "saves") : string.Empty,
-            SD("instance.overview.messages.no_saves_directory")));
+            SD("instance.overview.messages.no_saves_directory"));
+    });
 
     public ActionCommand OpenInstanceModsFolderCommand => new(() =>
+    {
+        if (IsSelectedInstanceServer)
+        {
+            var folderName = _instanceComposition.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Paper
+                ? "plugins"
+                : "mods";
+            var targetDir = Path.Combine(_instanceComposition.Selection.IndieDirectory, folderName);
+            Directory.CreateDirectory(targetDir);
+            OpenInstanceDirectoryTarget(
+                SD("instance.overview.shortcuts.mods_folder"),
+                targetDir,
+                SD("instance.overview.messages.no_mods_directory"));
+            return;
+        }
+
         OpenInstanceDirectoryTarget(
             SD("instance.overview.shortcuts.mods_folder"),
             ResolveCurrentInstanceResourceDirectory("mods"),
-            SD("instance.overview.messages.no_mods_directory")));
+            SD("instance.overview.messages.no_mods_directory"));
+    });
 
     public ActionCommand CreateDirectLaunchShortcutCommand => new(CreateDirectLaunchShortcut);
 
@@ -304,6 +330,14 @@ internal sealed partial class LauncherViewModel
             return;
         }
 
+        if (IsSelectedInstanceServer && IsSelectedToolsServerActive)
+        {
+            var busyMsg = LT("shell.tools.server.messages.stop_before_modify");
+            AvaloniaHintBus.Show(busyMsg, AvaloniaHintTheme.Info);
+            AddActivity(activityTitle, busyMsg);
+            return;
+        }
+
         var oldName = _instanceComposition.Selection.InstanceName;
         var newName = await _launcherActionService.PromptForTextAsync(
             SD("instance.overview.dialogs.rename.title"),
@@ -361,7 +395,18 @@ internal sealed partial class LauncherViewModel
                 Path.Combine(newDirectory, $"{newName}-natives"),
                 treatMissingSourceAsSuccess: true);
             ReplacePathText(Path.Combine(newDirectory, "PCL", "config.v1.yml"), oldDirectory, newDirectory);
-            RewriteInstanceManifestId(Path.Combine(newDirectory, $"{newName}.json"), newName);
+            if (FrontendServerStorageService.TryLoadServerInstance(newDirectory) is { } renamedServerProfile)
+            {
+                FrontendServerStorageService.SaveServerInstance(
+                    newDirectory,
+                    renamedServerProfile.Metadata with { Name = newName },
+                    renamedServerProfile.Properties);
+            }
+            else
+            {
+                RewriteInstanceManifestId(Path.Combine(newDirectory, $"{newName}.json"), newName);
+            }
+
             _launcherActionService.PersistLocalValue("LaunchInstanceSelect", newName);
             ReloadInstanceComposition();
             AddActivity(
@@ -429,6 +474,12 @@ internal sealed partial class LauncherViewModel
         if (!_instanceComposition.Selection.HasSelection)
         {
             AddActivity(activityTitle, SD("instance.overview.messages.no_instance_selected"));
+            return;
+        }
+
+        if (IsSelectedInstanceServer)
+        {
+            _ = ExportToolsServerScriptAsync();
             return;
         }
 
@@ -570,6 +621,14 @@ internal sealed partial class LauncherViewModel
         if (!_instanceComposition.Selection.HasSelection)
         {
             AddActivity(activityTitle, SD("instance.overview.messages.no_instance_selected"));
+            return;
+        }
+
+        if (IsServerInstanceDirectoryRunning(_instanceComposition.Selection.InstanceDirectory))
+        {
+            var busyMsg = LT("shell.tools.server.messages.stop_before_modify");
+            AvaloniaHintBus.Show(busyMsg, AvaloniaHintTheme.Info);
+            AddActivity(activityTitle, busyMsg);
             return;
         }
 
