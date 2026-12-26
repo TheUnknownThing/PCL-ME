@@ -225,6 +225,7 @@ internal sealed partial class LauncherViewModel
         return _currentRoute.Subpage switch
         {
             LauncherFrontendSubpageKey.ToolsExtensions => CreateRightPaneDescriptor(StandardRightPaneKind.ToolsExtensions, StandardRightPaneGroup.ToolsFamily, "tools-extensions", usesCompatibilityView: false),
+            LauncherFrontendSubpageKey.ToolsServer => CreateRightPaneDescriptor(StandardRightPaneKind.ToolsServer, StandardRightPaneGroup.ToolsFamily, "tools-server", usesCompatibilityView: false),
             LauncherFrontendSubpageKey.ToolsTest => CreateRightPaneDescriptor(StandardRightPaneKind.ToolsTest, StandardRightPaneGroup.ToolsFamily, "tools-test", usesCompatibilityView: false),
             LauncherFrontendSubpageKey.ToolsLauncherHelp => CreateRightPaneDescriptor(StandardRightPaneKind.ToolsHelp, StandardRightPaneGroup.ToolsFamily, "tools-help", usesCompatibilityView: false),
             _ => CreateRightPaneDescriptor(StandardRightPaneKind.ToolsTest, StandardRightPaneGroup.ToolsFamily, "tools-test", usesCompatibilityView: false)

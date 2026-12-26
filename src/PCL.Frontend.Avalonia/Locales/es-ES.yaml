@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "Extensiones"
         summary: "Gestiona las funciones opcionales, los ajustes y los paquetes de extensiones."
+      tools_server:
+        title: Servidor local
+        summary: Crea, importa e inicia un servidor local de Minecraft con un clic.
       setup_launcher_misc:
         title: Varios
         summary: Ajustar comportamientos varios del lanzador.
@@ -856,7 +859,112 @@ shell:
             message: PCL ya ha iniciado el juego {count} veces para ti.
             title: Recuento de lanzamientos
             tooltip: Muestra cuántas veces el lanzador ha iniciado el juego.
+          quick_server:
+            title: Servidor rápido
+            tooltip: Abrir el gestor de servidor local de Minecraft en un clic.
         unsupported: Esta acción de la caja de herramientas aún no es compatible con la interfaz de Avalonia.
+    server:
+      cards:
+        create: Crear o importar servidor rápido
+        manage: Control del servidor
+        console: Consola del servidor en vivo
+        settings: Configuración del servidor
+      create:
+        description: Descarga un núcleo Vanilla, Paper o Fabric e inícialo al instante, o importa un JAR de servidor o carpeta Forge/NeoForge existente.
+        name_label: Nombre del servidor
+        name_default: Servidor de Minecraft
+        core_label: Núcleo del servidor
+        version_label: Versión
+        port_label: Puerto
+        memory_label: Memoria máx. (MB)
+        online_mode_label: Autenticación en línea (online-mode)
+        eula_label: Acepto el CLUF de Minecraft (https://aka.ms/MinecraftEULA)
+        start_button: Crear e iniciar
+        import_jar_button: Importar JAR
+        import_folder_button: Importar carpeta
+      cores:
+        vanilla: Vanilla
+        paper: Paper
+        fabric: Fabric
+        custom_jar: JAR personalizado
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: Servidor actual
+        local_address_label: Dirección local
+        lan_address_label: Dirección LAN
+        lan_unavailable: No detectada
+        start_button: Iniciar servidor
+        stop_button: Detener servidor
+        force_stop_button: Forzar detención
+        join_client_button: Iniciar y unirse
+        copy_address_button: Copiar dirección
+        open_folder_button: Abrir carpeta
+        export_script_button: Exportar script
+        delete_button: Eliminar
+      status:
+        stopped: Detenido
+        preparing: Preparando
+        starting: Iniciando
+        running: En ejecución
+        stopping: Deteniendo
+        faulted: Error
+      console:
+        empty: La salida de la consola aparecerá aquí cuando se inicie el servidor.
+        command_watermark: Escribe un comando del servidor (ej. list, op Steve, sin /)...
+        send_button: Enviar
+        clear_button: Limpiar
+      settings:
+        java_label: Entorno Java
+        java_auto: Automático (según versión de Minecraft)
+        port_label: Puerto
+        memory_label: Memoria (MB)
+        max_players_label: Jugadores máx.
+        gamemode_label: Modo de juego
+        difficulty_label: Dificultad
+        motd_label: MOTD del servidor
+        jvm_args_label: Argumentos JVM extra
+        online_mode_label: Autenticación en línea (online-mode)
+        eula_label: Aceptar CLUF de Minecraft (eula=true)
+        save_button: Guardar ajustes
+      gamemodes:
+        survival: Supervivencia
+        creative: Creativo
+        adventure: Aventura
+        spectator: Espectador
+      difficulties:
+        peaceful: Pacífico
+        easy: Fácil
+        normal: Normal
+        hard: Difícil
+      dialogs:
+        eula:
+          title: Aceptar CLUF de Minecraft
+          message: Para ejecutar un servidor dedicado de Minecraft debes aceptar el CLUF de Minecraft (https://aka.ms/MinecraftEULA). Confirma para escribir eula=true y continuar.
+          accept_button: Aceptar y continuar
+        missing_java:
+          title: Se requiere Java compatible
+          message: No se encontró un entorno Java compatible con Minecraft {mc_version}. ¿Deseas descargar y configurar Java {java_version} automáticamente?
+          download_button: Descargar Java {java_version}
+        delete:
+          title: Eliminar servidor
+          message: ¿Eliminar el servidor '{name}'? Los archivos gestionados en {path} se borrarán (las carpetas externas importadas solo se desvincularán).
+        import_jar_title: Seleccionar JAR del servidor
+        import_folder_title: Seleccionar carpeta del servidor
+      messages:
+        created: Servidor '{name}' creado.
+        imported: Servidor '{name}' importado.
+        saved: Configuración guardada para '{name}'.
+        script_exported: 'Script de inicio generado: {path}'
+        address_copied: 'Dirección copiada: {address}'
+        started: Iniciando servidor '{name}'...
+        ready: ¡El servidor está listo en {address}!
+        port_bind_failed: El puerto {port} ya está en uso. Cambia el puerto e inténtalo de nuevo.
+        stopped: Servidor '{name}' detenido.
+        deleted: Servidor '{name}' eliminado.
+        another_running: El servidor '{name}' ya está en ejecución. Detenlo primero.
+        no_client_instance: Selecciona o instala primero una instancia cliente de Minecraft.
+      tasks:
+        download_core_title: Descargar servidor {core} ({version})
   startup:
     migration_warnings:
       title: Error en la migración de configuración
@@ -1769,6 +1877,7 @@ setup:
         setup_update: Actualización de software
         tools: Herramientas
         tools_help: Ayuda
+        tools_server: Servidor local
         tools_test: Caja de herramientas
       reactions:
         hidden: Oculto {title}.

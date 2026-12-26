@@ -110,6 +110,7 @@ public static class LauncherFrontendNavigationService
                 CreateSidebarGroup(
                     LauncherFrontendPageKey.Tools,
                     LauncherFrontendSubpageKey.ToolsTest,
+                    LauncherFrontendSubpageKey.ToolsServer,
                     LauncherFrontendSubpageKey.ToolsLauncherHelp,
                     LauncherFrontendSubpageKey.ToolsExtensions),
                 CreateSidebarGroup(
@@ -437,6 +438,7 @@ public enum LauncherFrontendSubpageKey
     ToolsLauncherHelp = 201,
     ToolsTest = 202,
     ToolsExtensions = 203,
+    ToolsServer = 204,
     VersionOverall = 301,
     VersionSetup = 302,
     VersionExport = 303,

@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "확장 기능"
         summary: "선택 기능, 설정 및 확장 패키지를 관리합니다."
+      tools_server:
+        title: 로컬 서버
+        summary: 원클릭으로 로컬 Minecraft 서버를 생성, 가져오기 및 시작합니다.
       setup_launcher_misc:
         title: 기타
         summary: 기타 런처 동작을 조정합니다.
@@ -856,7 +859,112 @@ shell:
             message: PCL이 이미 귀하를 위해 게임을 {count}번 시작했습니다.
             title: 실행 횟수
             tooltip: 런처가 게임을 시작한 횟수를 표시합니다.
+          quick_server:
+            title: 원클릭 서버
+            tooltip: 원클릭 로컬 Minecraft 서버 관리 페이지를 엽니다.
         unsupported: 이 도구 상자 작업은 아직 Avalonia 프런트엔드에서 지원되지 않습니다.
+    server:
+      cards:
+        create: 서버 빠른 생성 및 가져오기
+        manage: 서버 제어
+        console: 실시간 서버 콘솔
+        settings: 서버 설정
+      create:
+        description: Vanilla, Paper 또는 Fabric 서버 코어를 다운로드해 바로 실행하거나 기존 서버 JAR 및 Forge/NeoForge 폴더를 가져옵니다.
+        name_label: 서버 이름
+        name_default: Minecraft 서버
+        core_label: 서버 코어
+        version_label: 게임 버전
+        port_label: 포트
+        memory_label: 최대 메모리 (MB)
+        online_mode_label: 정품 인증 사용 (online-mode)
+        eula_label: Minecraft EULA에 동의합니다 (https://aka.ms/MinecraftEULA)
+        start_button: 원클릭 생성 및 시작
+        import_jar_button: 서버 JAR 가져오기
+        import_folder_button: 서버 폴더 가져오기
+      cores:
+        vanilla: Vanilla 바닐라
+        paper: Paper 플러그인
+        fabric: Fabric 모드
+        custom_jar: 사용자 지정 JAR
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: 현재 서버
+        local_address_label: 로컬 접속 주소
+        lan_address_label: LAN 접속 주소
+        lan_unavailable: 감지되지 않음
+        start_button: 원클릭 시작
+        stop_button: 서버 정지
+        force_stop_button: 강제 종료
+        join_client_button: 클라이언트 실행 및 접속
+        copy_address_button: 주소 복사
+        open_folder_button: 폴더 열기
+        export_script_button: 실행 스크립트 생성
+        delete_button: 삭제
+      status:
+        stopped: 중지됨
+        preparing: 준비 중
+        starting: 시작 중
+        running: 실행 중
+        stopping: 종료 중
+        faulted: 비정상 종료
+      console:
+        empty: 서버가 시작되면 실시간 콘솔 로그가 여기에 표시됩니다.
+        command_watermark: '서버 명령어 입력 (예: list, op Steve — 앞의 / 생략 가능)...'
+        send_button: 전송
+        clear_button: 지우기
+      settings:
+        java_label: Java 런타임
+        java_auto: 자동 선택 (서버 버전에 맞춤)
+        port_label: 포트
+        memory_label: 메모리 (MB)
+        max_players_label: 최대 인원
+        gamemode_label: 게임 모드
+        difficulty_label: 난이도
+        motd_label: 서버 설명 (MOTD)
+        jvm_args_label: 추가 JVM 인수
+        online_mode_label: 정품 인증 사용 (online-mode)
+        eula_label: Minecraft EULA 동의 (eula=true)
+        save_button: 설정 저장
+      gamemodes:
+        survival: 서바이벌
+        creative: 크리에이티브
+        adventure: 어드벤처
+        spectator: 관전자
+      difficulties:
+        peaceful: 평화로움
+        easy: 쉬움
+        normal: 보통
+        hard: 어려움
+      dialogs:
+        eula:
+          title: Minecraft EULA 동의
+          message: Minecraft 데디케이티드 서버를 실행하려면 Minecraft 최종 사용자 라이선스 계약(https://aka.ms/MinecraftEULA)에 동의해야 합니다. 확인을 누르면 eula=true를 기록하고 계속합니다.
+          accept_button: 동의 및 계속
+        missing_java:
+          title: 호환되는 Java 필요
+          message: Minecraft {mc_version} 서버와 호환되는 Java 런타임을 찾지 못했습니다. Java {java_version} 런타임을 자동으로 다운로드하고 설정하시겠습니까?
+          download_button: Java {java_version} 다운로드
+        delete:
+          title: 서버 제거
+          message: "'{name}' 서버를 제거하시겠습니까? {path} 경로의 관리형 서버 파일은 삭제됩니다(외부에서 가져온 폴더는 연결만 해제됩니다)."
+        import_jar_title: 서버 코어 JAR 파일 선택
+        import_folder_title: 기존 서버 폴더 선택
+      messages:
+        created: "'{name}' 서버가 생성되었습니다."
+        imported: "'{name}' 서버를 가져왔습니다."
+        saved: "'{name}' 서버 설정이 저장되었습니다."
+        script_exported: '실행 스크립트 생성됨: {path}'
+        address_copied: '서버 주소 복사됨: {address}'
+        started: "'{name}' 서버를 시작하는 중..."
+        ready: '서버가 준비되었습니다! 접속 주소: {address}'
+        port_bind_failed: 포트 {port}이(가) 이미 사용 중입니다. 포트를 변경한 후 다시 시도하세요.
+        stopped: "'{name}' 서버가 정지되었습니다."
+        deleted: "'{name}' 서버가 제거되었습니다."
+        another_running: "'{name}' 서버가 이미 실행 중입니다. 먼저 정지한 후 다른 서버를 시작하세요."
+        no_client_instance: 먼저 접속에 사용할 Minecraft 클라이언트 인스턴스를 선택하거나 설치하세요.
+      tasks:
+        download_core_title: '{core} 서버 코어 다운로드 ({version})'
   startup:
     migration_warnings:
       title: 구성 마이그레이션 실패
@@ -1764,6 +1872,7 @@ setup:
         setup_update: 소프트웨어 업데이트
         tools: 도구
         tools_help: 돕다
+        tools_server: 로컬 서버
         tools_test: 도구 상자
       reactions:
         hidden: "{title}을 숨겼습니다."

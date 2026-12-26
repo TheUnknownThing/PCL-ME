@@ -19,6 +19,7 @@ internal static class FrontendUiVisibilityService
     private const string HideSetupFeedbackKey = "UiHiddenSetupFeedback";
     private const string HideSetupLogKey = "UiHiddenSetupLog";
     private const string HideToolsTestKey = "UiHiddenToolsTest";
+    private const string HideToolsServerKey = "UiHiddenToolsServer";
     private const string HideToolsHelpKey = "UiHiddenToolsHelp";
     private const string HideVersionEditKey = "UiHiddenVersionEdit";
     private const string HideVersionExportKey = "UiHiddenVersionExport";
@@ -165,7 +166,9 @@ internal static class FrontendUiVisibilityService
                 LauncherFrontendPageKey.Tools,
                 preferences,
                 new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsTest),
-                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsLauncherHelp)),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsServer),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsLauncherHelp),
+                new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsExtensions)),
             LauncherFrontendPageKey.InstanceSetup => ResolveFirstVisibleRouteForPage(
                 LauncherFrontendPageKey.InstanceSetup,
                 preferences,
@@ -245,6 +248,7 @@ internal static class FrontendUiVisibilityService
             LauncherFrontendPageKey.Tools => IsTopLevelPageVisible(route.Page, preferences) && !preferences.IsHidden(route.Subpage switch
             {
                 LauncherFrontendSubpageKey.ToolsTest => HideToolsTestKey,
+                LauncherFrontendSubpageKey.ToolsServer => HideToolsServerKey,
                 LauncherFrontendSubpageKey.ToolsLauncherHelp => HideToolsHelpKey,
                 _ => string.Empty
             }),

@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: []
         summary: []
+      tools_server:
+        title: []
+        summary: []
       setup_launcher_misc:
         title: []
         summary: []
@@ -986,7 +989,130 @@ shell:
               - count
             title: []
             tooltip: []
+          quick_server:
+            title: []
+            tooltip: []
         unsupported: []
+    server:
+      cards:
+        create: []
+        manage: []
+        console: []
+        settings: []
+      create:
+        description: []
+        name_label: []
+        name_default: []
+        core_label: []
+        version_label: []
+        port_label: []
+        memory_label: []
+        online_mode_label: []
+        eula_label: []
+        start_button: []
+        import_jar_button: []
+        import_folder_button: []
+      cores:
+        vanilla: []
+        paper: []
+        fabric: []
+        custom_jar: []
+        forge_args: []
+      manage:
+        server_label: []
+        local_address_label: []
+        lan_address_label: []
+        lan_unavailable: []
+        start_button: []
+        stop_button: []
+        force_stop_button: []
+        join_client_button: []
+        copy_address_button: []
+        open_folder_button: []
+        export_script_button: []
+        delete_button: []
+      status:
+        stopped: []
+        preparing: []
+        starting: []
+        running: []
+        stopping: []
+        faulted: []
+      console:
+        empty: []
+        command_watermark: []
+        send_button: []
+        clear_button: []
+      settings:
+        java_label: []
+        java_auto: []
+        port_label: []
+        memory_label: []
+        max_players_label: []
+        gamemode_label: []
+        difficulty_label: []
+        motd_label: []
+        jvm_args_label: []
+        online_mode_label: []
+        eula_label: []
+        save_button: []
+      gamemodes:
+        survival: []
+        creative: []
+        adventure: []
+        spectator: []
+      difficulties:
+        peaceful: []
+        easy: []
+        normal: []
+        hard: []
+      dialogs:
+        eula:
+          title: []
+          message: []
+          accept_button: []
+        missing_java:
+          title: []
+          message:
+          - mc_version
+          - java_version
+          download_button:
+          - java_version
+        delete:
+          title: []
+          message:
+          - name
+          - path
+        import_jar_title: []
+        import_folder_title: []
+      messages:
+        created:
+        - name
+        imported:
+        - name
+        saved:
+        - name
+        script_exported:
+        - path
+        address_copied:
+        - address
+        started:
+        - name
+        ready:
+        - address
+        port_bind_failed:
+        - port
+        stopped:
+        - name
+        deleted:
+        - name
+        another_running:
+        - name
+        no_client_instance: []
+      tasks:
+        download_core_title:
+        - core
+        - version
   startup:
     migration_warnings:
       title: []
@@ -1975,6 +2101,7 @@ setup:
         setup_update: []
         tools: []
         tools_help: []
+        tools_server: []
         tools_test: []
       reactions:
         hidden:

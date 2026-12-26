@@ -64,6 +64,16 @@ internal static class FrontendToolsCompositionService
             ToolboxActions:
             [
                 new FrontendToolboxActionDefinition(
+                    "quick-server",
+                    LocalizeToolboxTitle(locale, "Local Server", "一键开服", "一鍵開服"),
+                    LocalizeToolboxTooltip(
+                        locale,
+                        "Create, import, and start a local Minecraft dedicated server in one click.",
+                        "一键下载核心、配置环境并启动本地 Minecraft 服务器。",
+                        "一鍵下載核心、配置環境並啟動本地 Minecraft 伺服器。"),
+                    120,
+                    false),
+                new FrontendToolboxActionDefinition(
                     "clear-rubbish",
                     LocalizeToolboxTitle(locale, "Clear Game Junk", "Clear game junk", "Clear game junk"),
                     LocalizeToolboxTooltip(

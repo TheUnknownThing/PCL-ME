@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "擴充"
         summary: "管理擴充及其設定。"
+      tools_server:
+        title: 私服開局
+        summary: 一鍵置備服核，調度環境以啟私服。
       setup_launcher_misc:
         title: 雜項
         summary: 調零散之啟動器行。
@@ -856,7 +859,112 @@ shell:
             message: PCL 已為汝啟遊戲 {count} 次矣。
             title: 覽啟動計數
             tooltip: 覽啟動器啟遊戲之次數。
+          quick_server:
+            title: 一鍵啟服
+            tooltip: 啟私服管理與樞機之頁。
         unsupported: 此百寶箱操作於 Avalonia 前端暫未支。
+    server:
+      cards:
+        create: 創置或納私服
+        manage: 私服樞機
+        console: 即時詔令臺
+        settings: 私服規制
+      create:
+        description: 自取原版、Paper、Fabric 之服核而即啟之，亦得納既有之 JAR 或 Forge/NeoForge 目錄。
+        name_label: 私服之名
+        name_default: 吾之私服
+        core_label: 服核種類
+        version_label: 版次
+        port_label: 端口
+        memory_label: 極限內存 (MB)
+        online_mode_label: 核驗正版名籍 (online-mode)
+        eula_label: 吾已閱並允 Minecraft EULA 之約 (https://aka.ms/MinecraftEULA)
+        start_button: 一鍵創置並啟
+        import_jar_button: 納服核 JAR
+        import_folder_button: 納私服目錄
+      cores:
+        vanilla: Vanilla 原版
+        paper: Paper 插件服
+        fabric: Fabric 模組服
+        custom_jar: 自定服核
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: 當下私服
+        local_address_label: 本機直連之址
+        lan_address_label: 近網同遊之址
+        lan_unavailable: 未得近網之址
+        start_button: 一鍵啟服
+        stop_button: 止息私服
+        force_stop_button: 強行斷止
+        join_client_button: 啟端直入
+        copy_address_button: 錄其址
+        open_folder_button: 啟其目錄
+        export_script_button: 製啟服腳本
+        delete_button: 刪削
+      status:
+        stopped: 已止
+        preparing: 籌備中
+        starting: 方啟
+        running: 行運中
+        stopping: 方止
+        faulted: 異常而止
+      console:
+        empty: 私服既啟，諸般日誌將顯於此。
+        command_watermark: 書詔令於此（若 list、op Steve，毋庸冠以 /）...
+        send_button: 遣令
+        clear_button: 滌清
+      settings:
+        java_label: Java 運行環境
+        java_auto: 自擇相宜之 Java（若缺則可自取）
+        port_label: 端口
+        memory_label: 內存 (MB)
+        max_players_label: 人數上限
+        gamemode_label: 常設玩法
+        difficulty_label: 難易
+        motd_label: 私服題辭
+        jvm_args_label: 額外 JVM 參數
+        online_mode_label: 核驗正版名籍 (online-mode)
+        eula_label: 允 Minecraft EULA 之約 (eula=true)
+        save_button: 存其規制
+      gamemodes:
+        survival: 生存
+        creative: 創世
+        adventure: 遊歷
+        spectator: 觀局
+      difficulties:
+        peaceful: 太平
+        easy: 平易
+        normal: 尋常
+        hard: 艱險
+      dialogs:
+        eula:
+          title: 允 Minecraft EULA 之約
+          message: 凡欲啟 Minecraft 私服，必先允 Mojang 之約 (https://aka.ms/MinecraftEULA)。苟允之，當書 eula=true 而續行。
+          accept_button: 允而續行
+        missing_java:
+          title: 未得相宜之 Java
+          message: 未見與 Minecraft {mc_version} 相契之 Java。欲令啟動器自取 Java {java_version} 而置備之乎？
+          download_button: 取 Java {java_version}
+        delete:
+          title: 除削私服
+          message: 果欲除私服「{name}」乎？凡託管於 {path} 之檔皆將銷毀（外納之目錄則僅解其繫）。
+        import_jar_title: 擇服核 JAR 檔
+        import_folder_title: 擇既有之私服目錄
+      messages:
+        created: 已創私服「{name}」。
+        imported: 已納私服「{name}」。
+        saved: 已存「{name}」之規制。
+        script_exported: 已製啟服腳本：{path}
+        address_copied: 已錄其址：{address}
+        started: 方啟私服「{name}」...
+        ready: 私服既成，可由 {address} 入！
+        port_bind_failed: 端口 {port} 已有他用，請易之再試。
+        stopped: 私服「{name}」已止。
+        deleted: 已除私服「{name}」。
+        another_running: 私服「{name}」方行，請先止之而後啟他服。
+        no_client_instance: 請先擇定或置備客戶端實例，方得啟端直入。
+      tasks:
+        download_core_title: 取 {core} 服核 ({version})
   startup:
     migration_warnings:
       title: 設檔遷移失敗
@@ -1764,6 +1872,7 @@ setup:
         setup_update: 軟件更新
         tools: 工具
         tools_help: 幫助
+        tools_server: 私服開局
         tools_test: 百寶箱
       reactions:
         hidden: 已隱藏 {title}。

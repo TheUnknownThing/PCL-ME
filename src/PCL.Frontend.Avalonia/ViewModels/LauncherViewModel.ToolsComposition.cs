@@ -76,6 +76,7 @@ internal sealed partial class LauncherViewModel
             if (initializeAllSurfaces)
             {
                 InitializeToolsTestSurface();
+                InitializeToolsServerSurface();
                 RefreshHelpTopics();
                 RefreshHelpDetailSurface();
             }
@@ -131,6 +132,9 @@ internal sealed partial class LauncherViewModel
         {
             case LauncherFrontendSubpageKey.ToolsExtensions:
                 break;
+            case LauncherFrontendSubpageKey.ToolsServer:
+                InitializeToolsServerSurface();
+                break;
             case LauncherFrontendSubpageKey.ToolsLauncherHelp:
                 RefreshHelpTopics();
                 RefreshHelpDetailSurface();
@@ -164,6 +168,7 @@ internal sealed partial class LauncherViewModel
     {
         return actionKey switch
         {
+            "quick-server" => new ActionCommand(OpenToolsServerPage),
             "crash-test" => new ActionCommand(() => _ = TriggerCrashPromptTestAsync()),
             "clear-rubbish" => new ActionCommand(ClearToolboxRubbish),
             "daily-luck" => new ActionCommand(ShowDailyLuck),
@@ -189,6 +194,7 @@ internal sealed partial class LauncherViewModel
     {
         return actionKey switch
         {
+            "quick-server" => LT("shell.tools.test.toolbox.actions.quick_server.title"),
             "clear-rubbish" => LT("shell.tools.test.toolbox.actions.clear_rubbish.title"),
             "daily-luck" => LT("shell.tools.test.toolbox.actions.daily_luck.title"),
             "crash-test" => LT("shell.tools.test.toolbox.actions.crash_test.title"),
@@ -202,6 +208,7 @@ internal sealed partial class LauncherViewModel
     {
         return actionKey switch
         {
+            "quick-server" => LT("shell.tools.test.toolbox.actions.quick_server.tooltip"),
             "clear-rubbish" => LT("shell.tools.test.toolbox.actions.clear_rubbish.tooltip"),
             "daily-luck" => LT("shell.tools.test.toolbox.actions.daily_luck.tooltip"),
             "crash-test" => LT("shell.tools.test.toolbox.actions.crash_test.tooltip"),

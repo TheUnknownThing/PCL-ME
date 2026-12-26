@@ -125,6 +125,7 @@ internal sealed partial class App : Application
     {
         try
         {
+            _desktopViewModel?.DisposeServerSession();
             _launcherActionService?.FlushPendingSettings();
         }
         finally

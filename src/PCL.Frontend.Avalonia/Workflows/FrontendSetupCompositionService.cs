@@ -533,6 +533,7 @@ internal static class FrontendSetupCompositionService
                 i18n.T("setup.ui.hidden_features.groups.tools_subpages"),
                 [
                     CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.tools_test"), "UiHiddenToolsTest"),
+                    CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.tools_server"), "UiHiddenToolsServer"),
                     CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.tools_help"), "UiHiddenToolsHelp")
                 ]),
             new FrontendSetupUiToggleGroup(

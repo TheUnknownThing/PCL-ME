@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "扩展"
         summary: "管理可选功能、设置和扩展包。"
+      tools_server:
+        title: 本地服务器
+        summary: 一键下载服务端核心、配置环境并启动本地 Minecraft 服务器。
       setup_launcher_misc:
         title: 杂项
         summary: 调整零散的启动器行为。
@@ -856,7 +859,112 @@ shell:
             message: PCL 已经为你启动了 {count} 次游戏了。
             title: 查看启动计数
             tooltip: 查看启动器已启动游戏的次数。
+          quick_server:
+            title: 一键开服
+            tooltip: 打开本地 Minecraft 一键开服与控制台页面。
         unsupported: 该百宝箱操作在 Avalonia 前端中暂未支持。
+    server:
+      cards:
+        create: 一键创建 / 导入服务器
+        manage: 服务器控制
+        console: 实时控制台
+        settings: 服务器配置
+      create:
+        description: 自动下载 Vanilla 原版、Paper 插件服或 Fabric 模组服核心并一键启动，也可导入已有的服务端 JAR 或 Forge/NeoForge 服务端目录。
+        name_label: 服务器名称
+        name_default: 我的服务器
+        core_label: 服务端核心
+        version_label: 游戏版本
+        port_label: 服务端口
+        memory_label: 最大内存 (MB)
+        online_mode_label: 开启正版验证 (online-mode)
+        eula_label: 我已阅读并同意 Minecraft EULA 最终用户许可协议 (https://aka.ms/MinecraftEULA)
+        start_button: 一键创建并启动
+        import_jar_button: 导入核心 JAR
+        import_folder_button: 导入服务端目录
+      cores:
+        vanilla: Vanilla 原版
+        paper: Paper 插件服
+        fabric: Fabric 模组服
+        custom_jar: 自定义核心
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: 当前服务器
+        local_address_label: 本机直连地址
+        lan_address_label: 局域网地址
+        lan_unavailable: 未检测到局域网连接
+        start_button: 一键启动
+        stop_button: 停止服务器
+        force_stop_button: 强制终止
+        join_client_button: 启动客户端进服
+        copy_address_button: 复制地址
+        open_folder_button: 打开目录
+        export_script_button: 生成启动脚本
+        delete_button: 删除
+      status:
+        stopped: 已停止
+        preparing: 准备环境中
+        starting: 启动中
+        running: 运行中
+        stopping: 正在停止
+        faulted: 异常退出
+      console:
+        empty: 启动服务器后，实时日志输出将显示在此处。
+        command_watermark: 输入服务器指令（如 list、op Steve、time set day，无需输入前导 /）...
+        send_button: 发送
+        clear_button: 清空
+      settings:
+        java_label: Java 运行时
+        java_auto: 自动匹配（按服务端版本选择或自动下载）
+        port_label: 端口
+        memory_label: 内存 (MB)
+        max_players_label: 最大玩家
+        gamemode_label: 默认模式
+        difficulty_label: 游戏难度
+        motd_label: 服务器标语
+        jvm_args_label: 附加 JVM 参数
+        online_mode_label: 开启正版验证 (online-mode)
+        eula_label: 同意 Minecraft EULA 协议 (eula=true)
+        save_button: 保存配置
+      gamemodes:
+        survival: 生存
+        creative: 创造
+        adventure: 冒险
+        spectator: 旁观
+      difficulties:
+        peaceful: 和平
+        easy: 简单
+        normal: 普通
+        hard: 困难
+      dialogs:
+        eula:
+          title: 同意 Minecraft EULA 协议
+          message: 启动 Minecraft 服务端需要同意 Mojang 最终用户许可协议 (https://aka.ms/MinecraftEULA)。点击确认将自动写入 eula=true 并继续启动。
+          accept_button: 同意并继续
+        missing_java:
+          title: 需要匹配的 Java 运行时
+          message: 未检测到与 Minecraft {mc_version} 服务端兼容的 Java 运行时。是否立即自动下载并配置 Java {java_version}？
+          download_button: 下载 Java {java_version}
+        delete:
+          title: 移除服务器
+          message: 确定要移除服务器“{name}”吗？位于 {path} 的托管服务端文件将被删除（外部导入的目录仅解除关联，不删文件）。
+        import_jar_title: 选择服务端核心 JAR 文件
+        import_folder_title: 选择已有服务端目录
+      messages:
+        created: 已创建服务器“{name}”。
+        imported: 已导入服务器“{name}”。
+        saved: 已保存“{name}”的服务器配置。
+        script_exported: 已生成跨平台启动脚本：{path}
+        address_copied: 已复制服务器地址：{address}
+        started: 正在启动服务器“{name}”...
+        ready: 服务器已就绪！直连地址：{address}
+        port_bind_failed: 端口 {port} 已被占用，请修改服务器端口后重试。
+        stopped: 服务器“{name}”已停止。
+        deleted: 已移除服务器“{name}”。
+        another_running: 服务器“{name}”正在运行中，请先停止该服务器再启动其他服务端。
+        no_client_instance: 请先选择或安装一个 Minecraft 客户端实例，再使用一键进服。
+      tasks:
+        download_core_title: 下载 {core} 服务端核心 ({version})
   startup:
     migration_warnings:
       title: 配置文件迁移失败
@@ -1766,6 +1874,7 @@ setup:
         setup_update: 软件更新
         tools: 工具
         tools_help: 帮助
+        tools_server: 本地服务器
         tools_test: 百宝箱
       reactions:
         hidden: 已隐藏 {title}。

@@ -148,6 +148,9 @@
     <Compile Include="Minecraft/MinecraftCrashWorkflowService.cs" />
     <Compile Include="Minecraft/MinecraftLauncherProfilesFileService.cs" />
     <Compile Include="Minecraft/MinecraftInstanceNameService.cs" />
+    <Compile Include="Minecraft/Server/MinecraftServerLaunchPlanner.cs" />
+    <Compile Include="Minecraft/Server/MinecraftServerModels.cs" />
+    <Compile Include="Minecraft/Server/MinecraftServerPropertiesService.cs" />
     <Compile Include="Utils/OS/SystemEnvironmentSnapshot.cs" />
     <Compile Include="Utils/OS/SystemGpuInfo.cs" />
     <Compile Include="Utils/Secret/WindowsLegacyCpuIdProvider.cs" />

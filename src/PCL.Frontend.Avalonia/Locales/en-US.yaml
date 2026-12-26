@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "Extensions"
         summary: "Manage optional features, settings, and extension packages."
+      tools_server:
+        title: Local Server
+        summary: Create, import, and start a local Minecraft server in one click.
       setup_launcher_misc:
         title: Misc
         summary: Adjust miscellaneous launcher behaviors.
@@ -856,7 +859,112 @@ shell:
             message: PCL has already started the game {count} time(s) for you.
             title: Launch Count
             tooltip: Show how many times the launcher has started the game.
+          quick_server:
+            title: Quick Server
+            tooltip: Open the one-click local Minecraft server manager.
         unsupported: This toolbox action is not yet supported in the Avalonia frontend.
+    server:
+      cards:
+        create: Quick Create or Import Server
+        manage: Server Control
+        console: Live Server Console
+        settings: Server Configuration
+      create:
+        description: Download an official Vanilla, Paper, or Fabric server core and launch it immediately, or import an existing server JAR or Forge/NeoForge folder.
+        name_label: Server Name
+        name_default: Minecraft Server
+        core_label: Server Core
+        version_label: Version
+        port_label: Port
+        memory_label: Max Memory (MB)
+        online_mode_label: Online authentication (online-mode)
+        eula_label: I agree to the Minecraft EULA (https://aka.ms/MinecraftEULA)
+        start_button: Create & Start
+        import_jar_button: Import Server JAR
+        import_folder_button: Import Server Folder
+      cores:
+        vanilla: Vanilla
+        paper: Paper
+        fabric: Fabric
+        custom_jar: Custom JAR
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: Current Server
+        local_address_label: Local Address
+        lan_address_label: LAN Address
+        lan_unavailable: Not detected
+        start_button: Start Server
+        stop_button: Stop Server
+        force_stop_button: Force Stop
+        join_client_button: Launch & Join
+        copy_address_button: Copy Address
+        open_folder_button: Open Folder
+        export_script_button: Export Script
+        delete_button: Delete
+      status:
+        stopped: Stopped
+        preparing: Preparing
+        starting: Starting
+        running: Running
+        stopping: Stopping
+        faulted: Exited with Error
+      console:
+        empty: Server console output will appear here once the server starts.
+        command_watermark: Enter server command (e.g. list, op Steve, say Hello — no leading / needed)...
+        send_button: Send
+        clear_button: Clear
+      settings:
+        java_label: Java Runtime
+        java_auto: Auto (match server Minecraft version)
+        port_label: Port
+        memory_label: Memory (MB)
+        max_players_label: Max Players
+        gamemode_label: Game Mode
+        difficulty_label: Difficulty
+        motd_label: Server MOTD
+        jvm_args_label: Extra JVM Args
+        online_mode_label: Online authentication (online-mode)
+        eula_label: Accept Minecraft EULA (eula=true)
+        save_button: Save Settings
+      gamemodes:
+        survival: Survival
+        creative: Creative
+        adventure: Adventure
+        spectator: Spectator
+      difficulties:
+        peaceful: Peaceful
+        easy: Easy
+        normal: Normal
+        hard: Hard
+      dialogs:
+        eula:
+          title: Accept Minecraft EULA
+          message: Running a Minecraft dedicated server requires agreeing to the Minecraft End User License Agreement (https://aka.ms/MinecraftEULA). Confirm to write eula=true and continue.
+          accept_button: Agree & Continue
+        missing_java:
+          title: Compatible Java Required
+          message: No installed Java runtime compatible with Minecraft {mc_version} was found. Would you like PCL-ME to download and configure Java {java_version} automatically?
+          download_button: Download Java {java_version}
+        delete:
+          title: Remove Server
+          message: Remove server '{name}'? Managed server files under {path} will be deleted (imported external folders are only unlinked).
+        import_jar_title: Select Server Core JAR
+        import_folder_title: Select Existing Server Folder
+      messages:
+        created: Created server '{name}'.
+        imported: Imported server '{name}'.
+        saved: Saved configuration for '{name}'.
+        script_exported: 'Generated start script: {path}'
+        address_copied: 'Copied server address: {address}'
+        started: Starting server '{name}'...
+        ready: Server is online and ready at {address}!
+        port_bind_failed: Port {port} is already in use. Change the server port and try again.
+        stopped: Server '{name}' stopped.
+        deleted: Removed server '{name}'.
+        another_running: Server '{name}' is currently running. Stop it before starting another server.
+        no_client_instance: Select or install a Minecraft client instance first before joining.
+      tasks:
+        download_core_title: Download {core} Server ({version})
   startup:
     migration_warnings:
       title: Configuration Migration Failed
@@ -1766,6 +1874,7 @@ setup:
         setup_update: Software Update
         tools: Tools
         tools_help: Help
+        tools_server: Local Server
         tools_test: Toolbox
       reactions:
         hidden: Hidden {title}.

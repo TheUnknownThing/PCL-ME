@@ -86,6 +86,12 @@ internal sealed partial class LauncherViewModel
             return;
         }
 
+        if (IsCurrentStandardRightPane(StandardRightPaneKind.ToolsServer) && string.Equals(command, "refresh", StringComparison.Ordinal))
+        {
+            RefreshToolsServerSurface();
+            return;
+        }
+
         AddActivity(T("shell.surface_actions.sidebar.title", ("action", actionLabel)), T("shell.surface_actions.sidebar.body", ("title", title), ("command", command)));
     }
 

@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "Erweiterungen"
         summary: "Optionale Funktionen, Einstellungen und Erweiterungspakete verwalten."
+      tools_server:
+        title: Lokaler Server
+        summary: Lokalen Minecraft-Server mit einem Klick erstellen, importieren und starten.
       setup_launcher_misc:
         title: Sonstiges
         summary: "Verschiedene Launcher-Verhaltensweisen anpassen."
@@ -856,7 +859,112 @@ shell:
             message: "PCL hat das Spiel bereits {count} Mal für dich gestartet."
             title: Startanzahl
             tooltip: Anzeigen, wie oft der Launcher das Spiel gestartet hat.
+          quick_server:
+            title: Schnellserver
+            tooltip: Die Ein-Klick-Verwaltung für lokale Minecraft-Server öffnen.
         unsupported: Diese Werkzeugkasten-Aktion wird im Avalonia-Frontend noch nicht unterstützt.
+    server:
+      cards:
+        create: Server schnell erstellen oder importieren
+        manage: Serversteuerung
+        console: Live-Serverkonsole
+        settings: Serverkonfiguration
+      create:
+        description: Laden Sie einen Vanilla-, Paper- oder Fabric-Serverkern herunter und starten Sie ihn sofort, oder importieren Sie eine vorhandene Server-JAR bzw. einen Forge/NeoForge-Ordner.
+        name_label: Servername
+        name_default: Minecraft-Server
+        core_label: Serverkern
+        version_label: Version
+        port_label: Port
+        memory_label: Max. Speicher (MB)
+        online_mode_label: Online-Authentifizierung (online-mode)
+        eula_label: Ich stimme der Minecraft-EULA zu (https://aka.ms/MinecraftEULA)
+        start_button: Erstellen & starten
+        import_jar_button: Server-JAR importieren
+        import_folder_button: Serverordner importieren
+      cores:
+        vanilla: Vanilla
+        paper: Paper
+        fabric: Fabric
+        custom_jar: Eigene JAR
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: Aktueller Server
+        local_address_label: Lokale Adresse
+        lan_address_label: LAN-Adresse
+        lan_unavailable: Nicht erkannt
+        start_button: Server starten
+        stop_button: Server stoppen
+        force_stop_button: Sofort beenden
+        join_client_button: Client starten & beitreten
+        copy_address_button: Adresse kopieren
+        open_folder_button: Ordner öffnen
+        export_script_button: Startskript erstellen
+        delete_button: Löschen
+      status:
+        stopped: Gestoppt
+        preparing: Vorbereitung
+        starting: Startet
+        running: Läuft
+        stopping: Wird gestoppt
+        faulted: Fehler
+      console:
+        empty: Die Konsolenausgabe des Servers wird hier angezeigt, sobald er startet.
+        command_watermark: Serverbefehl eingeben (z. B. list, op Steve – ohne führendes /)...
+        send_button: Senden
+        clear_button: Leeren
+      settings:
+        java_label: Java-Laufzeit
+        java_auto: Automatisch (passend zur Minecraft-Version)
+        port_label: Port
+        memory_label: Speicher (MB)
+        max_players_label: Max. Spieler
+        gamemode_label: Spielmodus
+        difficulty_label: Schwierigkeit
+        motd_label: Server-MOTD
+        jvm_args_label: Zusätzliche JVM-Argumente
+        online_mode_label: Online-Authentifizierung (online-mode)
+        eula_label: Minecraft-EULA zustimmen (eula=true)
+        save_button: Einstellungen speichern
+      gamemodes:
+        survival: Überleben
+        creative: Kreativ
+        adventure: Abenteuer
+        spectator: Zuschauer
+      difficulties:
+        peaceful: Friedlich
+        easy: Einfach
+        normal: Normal
+        hard: Schwer
+      dialogs:
+        eula:
+          title: Minecraft-EULA akzeptieren
+          message: Für das Ausführen eines Minecraft-Servers müssen Sie der Minecraft-EULA (https://aka.ms/MinecraftEULA) zustimmen. Bestätigen Sie, um eula=true zu setzen und fortzufahren.
+          accept_button: Zustimmen & fortfahren
+        missing_java:
+          title: Kompatibles Java erforderlich
+          message: Es wurde keine mit Minecraft {mc_version} kompatible Java-Laufzeit gefunden. Soll PCL-ME Java {java_version} automatisch herunterladen und einrichten?
+          download_button: Java {java_version} herunterladen
+        delete:
+          title: Server entfernen
+          message: Server „{name}“ entfernen? Verwaltete Serverdateien unter {path} werden gelöscht (importierte externe Ordner werden nur getrennt).
+        import_jar_title: Serverkern-JAR auswählen
+        import_folder_title: Vorhandenen Serverordner auswählen
+      messages:
+        created: Server „{name}“ erstellt.
+        imported: Server „{name}“ importiert.
+        saved: Konfiguration für „{name}“ gespeichert.
+        script_exported: 'Startskript erstellt: {path}'
+        address_copied: 'Serveradresse kopiert: {address}'
+        started: Server „{name}“ wird gestartet...
+        ready: Server ist online und bereit unter {address}!
+        port_bind_failed: Port {port} wird bereits verwendet. Bitte ändern Sie den Port und versuchen Sie es erneut.
+        stopped: Server „{name}“ wurde gestoppt.
+        deleted: Server „{name}“ entfernt.
+        another_running: Server „{name}“ läuft bereits. Bitte stoppen Sie ihn zuerst.
+        no_client_instance: Wählen oder installieren Sie zuerst eine Minecraft-Client-Instanz.
+      tasks:
+        download_core_title: '{core}-Server herunterladen ({version})'
   startup:
     migration_warnings:
       title: Konfigurationsmigration fehlgeschlagen
@@ -1764,6 +1872,7 @@ setup:
         setup_update: Software-Update
         tools: Werkzeuge
         tools_help: Hilfe
+        tools_server: Lokaler Server
         tools_test: Werkzeugkasten
       reactions:
         hidden: "{title} ausgeblendet."

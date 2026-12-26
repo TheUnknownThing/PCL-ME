@@ -193,3 +193,7 @@ internal sealed class TaskManagerRightPaneViewModel(
 internal sealed class ToolsExtensionsRightPaneViewModel(
     LauncherViewModel launcher, StandardRightPaneDescriptor descriptor)
     : RightPaneViewModel(launcher, descriptor);
+
+internal sealed class ToolsServerRightPaneViewModel(
+    LauncherViewModel launcher, StandardRightPaneDescriptor descriptor)
+    : RightPaneViewModel(launcher, descriptor);
