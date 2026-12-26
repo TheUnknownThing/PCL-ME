@@ -560,7 +560,9 @@ public sealed class FrontendVersionSearchTest
     }
 
     [TestMethod]
-    public async Task LoaderCatalog_UnloadedExpandedGroupBindsLoadingStateAndLeavesDrillInWhenSearchNoLongerMatches()
+    [DataRow(4, true)]
+    [DataRow(5, false)]
+    public async Task LoaderCatalog_UnloadedGroupLoadsInlineOnCategoryPageBeforeChoosingExpansionMode(int itemCount, bool staysInline)
     {
         await FrontendMotionTest.RunAsync(async () =>
         {
@@ -586,6 +588,10 @@ public sealed class FrontendVersionSearchTest
                 window.Show();
                 Tick();
                 var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
+                var expandedLoading = view.FindControl<PclLoading>("SectionExpandedLoading")!;
+                var expandedList = view.FindControl<ItemsControl>("SectionExpandedList")!;
+                var outer = view.FindControl<ScrollViewer>("CatalogScrollViewer")!;
                 var groupCard = view.GetVisualDescendants().OfType<PclCard>()
                     .Single(card => ReferenceEquals(card.DataContext, section));
                 var revealDeadline = DateTime.UtcNow.AddSeconds(3);
@@ -595,11 +601,108 @@ public sealed class FrontendVersionSearchTest
                     await Task.Delay(16);
                 }
 
+                Assert.IsTrue(section.ExpandInPlace, "An unloaded group should expand on the category page while its count is unknown.");
                 ClickHeader(groupCard);
+                await Advance(150);
+                var cardLoading = groupCard.GetVisualDescendants().OfType<PclLoading>().Single();
+                var cardItems = (ItemsControl)groupCard.GetVisualDescendants().OfType<ScrollViewer>().Single().Content!;
+
+                Assert.IsTrue(section.IsLoading);
+                Assert.IsTrue(groupCard.IsChevronExpanded, "The category card should expand inline while loading.");
+                Assert.IsTrue(cardLoading.IsVisible, "The inline card must show the loading indicator.");
+                Assert.AreEqual(section.LoadingText, cardLoading.Text);
+                Assert.IsFalse(cardItems.IsVisible, "The inline item list must stay hidden while loading.");
+                Assert.IsTrue(sectionList.IsVisible, "Loading must stay on the category page.");
+                Assert.IsFalse(expanded.IsVisible, "An unloaded group must not open the full-page host before its count is known.");
+                Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
+
+                pending.SetResult(Enumerable.Range(0, itemCount)
+                    .Select(index => CreateEntry($"Version {index}", "Stable")).ToArray());
+                var loadDeadline = DateTime.UtcNow.AddSeconds(3);
+                while ((section.IsLoading || section.Items.Count != itemCount) && DateTime.UtcNow < loadDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                Assert.IsFalse(section.IsLoading);
+                Assert.IsTrue(section.HasLoadedItems);
+                Assert.AreEqual(itemCount, section.TotalItemCount);
+                Assert.AreEqual(itemCount, section.Items.Count);
+                Assert.IsFalse(cardLoading.IsVisible);
+                Assert.IsTrue(cardItems.IsVisible);
+
+                if (staysInline)
+                {
+                    await Advance(150);
+                    Assert.IsTrue(section.ExpandInPlace);
+                    Assert.IsTrue(groupCard.IsChevronExpanded, "Loaded small groups should stay expanded inline.");
+                    Assert.IsTrue(sectionList.IsVisible);
+                    Assert.IsFalse(expanded.IsVisible, "Loaded small groups must not drill into the full-page host.");
+                    Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
+                }
+                else
+                {
+                    var drillDeadline = DateTime.UtcNow.AddSeconds(3);
+                    while (!expanded.IsVisible && DateTime.UtcNow < drillDeadline)
+                    {
+                        Tick();
+                        await Task.Delay(16);
+                    }
+
+                    Assert.IsFalse(section.ExpandInPlace);
+                    Assert.IsTrue(expanded.IsVisible, "Loaded groups with five or more entries should drill into the full-page host.");
+                    Assert.IsFalse(sectionList.IsVisible);
+                    Assert.IsFalse(expandedLoading.IsVisible,
+                        "The full-page host must not flash the loading indicator after the inline fetch finishes.");
+                    Assert.AreEqual(itemCount, expandedList.ItemCount);
+                    Assert.AreEqual(ScrollBarVisibility.Disabled, outer.VerticalScrollBarVisibility);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public async Task LoaderCatalog_DrilledInGroupLeavesFullPageHostWhenSearchNoLongerMatches()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            var section = new DownloadCatalogSectionViewModel(
+                "1.20.1",
+                Enumerable.Range(0, 8).Select(index => CreateEntry($"Forge {index}", "Recommended")).ToArray(),
+                isCollapsible: true,
+                isExpanded: false);
+            launcher.DownloadCatalogSections.Add(section);
+            launcher.DownloadCatalogSections.Add(new DownloadCatalogSectionViewModel(
+                "Other", [CreateEntry("Other", "Stable")], isCollapsible: true, isExpanded: false));
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
                 var expanded = view.FindControl<PclCard>("SectionExpandedHost")!;
-                var expandedContent = view.FindControl<Grid>("SectionExpandedContent")!;
-                var expandedScroll = view.FindControl<ScrollViewer>("SectionExpandedScroll")!;
-                var expandedLoading = view.FindControl<PclLoading>("SectionExpandedLoading")!;
+                var outer = view.FindControl<ScrollViewer>("CatalogScrollViewer")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                var groupCard = view.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+                ClickHeader(groupCard);
                 var expandDeadline = DateTime.UtcNow.AddSeconds(3);
                 while (!expanded.IsVisible && DateTime.UtcNow < expandDeadline)
                 {
@@ -607,14 +710,8 @@ public sealed class FrontendVersionSearchTest
                     await Task.Delay(16);
                 }
 
-                Assert.IsTrue(section.IsLoading);
                 Assert.IsTrue(expanded.IsVisible);
-                Assert.AreSame(section, expandedContent.DataContext);
-                Assert.IsTrue(expandedLoading.IsVisible, "The loading card must appear while the expanded section fetches.");
-                Assert.AreEqual(section.LoadingText, expandedLoading.Text);
-                Assert.IsFalse(expandedScroll.IsVisible, "The expanded list must stay hidden while it has no items.");
-
-                launcher.DownloadCatalogSearchQuery = "does-not-match";
+                launcher.DownloadCatalogSearchQuery = "Other";
                 var leaveDeadline = DateTime.UtcNow.AddSeconds(3);
                 while ((expanded.IsVisible || !sectionList.IsVisible) && DateTime.UtcNow < leaveDeadline)
                 {
@@ -623,19 +720,9 @@ public sealed class FrontendVersionSearchTest
                 }
 
                 Assert.IsFalse(section.IsSearchMatch);
-                Assert.IsFalse(expanded.IsVisible, "A still-loading expanded group must leave drill-in when it no longer matches the search.");
+                Assert.IsFalse(expanded.IsVisible, "A drilled-in group must leave the full-page host when it no longer matches the search.");
                 Assert.IsTrue(sectionList.IsVisible);
-                Assert.AreEqual(ScrollBarVisibility.Auto, view.FindControl<ScrollViewer>("CatalogScrollViewer")!.VerticalScrollBarVisibility);
-
-                pending.SetResult([CreateEntry("Late", "Stable")]);
-                var loadDeadline = DateTime.UtcNow.AddSeconds(3);
-                while (section.IsLoading && DateTime.UtcNow < loadDeadline)
-                {
-                    await Task.Delay(10);
-                }
-
-                Assert.IsFalse(section.IsLoading);
-                Assert.IsFalse(expanded.IsVisible);
+                Assert.AreEqual(ScrollBarVisibility.Auto, outer.VerticalScrollBarVisibility);
             }
             finally
             {

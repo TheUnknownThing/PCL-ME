@@ -319,13 +319,16 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
         }
 
         // A page with one category has no list of siblings to organize, so the
-        // category card expands inline and the page itself scrolls. Small groups
-        // (< 5 entries) also expand inside their card instead of drilling in.
+        // category card expands inline and the page itself scrolls. Unloaded groups
+        // also load inline in their card first so their entry count is known before
+        // choosing between inline expansion and the full-page host. Once loaded, only
+        // small groups (< 5 entries) stay inline.
         var singleCategory = sections.Count == 1;
         foreach (var section in sections)
         {
             section.ExpandInPlace = singleCategory
-                || (section.HasLoadedItems && section.TotalItemCount < InPlaceExpansionItemLimit);
+                || !section.HasLoadedItems
+                || section.TotalItemCount < InPlaceExpansionItemLimit;
         }
     }
 
