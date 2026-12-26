@@ -53,14 +53,43 @@ public sealed class FrontendServerWorkflowTest
         var loaded = FrontendServerStorageService.LoadProfiles(runtimePaths);
         Assert.AreEqual(2, loaded.Count);
 
+        // Renaming updates metadata on disk while preserving ID and directory path.
+        var renamedManaged = FrontendServerStorageService.RenameProfile(importedManaged, "  Renamed Paper Hub  ");
+        Assert.AreEqual("Renamed Paper Hub", renamedManaged.Metadata.Name);
+        Assert.AreEqual(importedManaged.Metadata.Id, renamedManaged.Metadata.Id);
+        var reloadedManaged = FrontendServerStorageService.LoadProfiles(runtimePaths)
+            .Single(p => p.Metadata.Id == importedManaged.Metadata.Id);
+        Assert.AreEqual("Renamed Paper Hub", reloadedManaged.Metadata.Name);
+
         // Deleting external profile only unlinks it; precious world data must remain untouched!
         FrontendServerStorageService.DeleteServer(runtimePaths, importedExternal, deleteFilesIfExternal: false);
         Assert.IsTrue(File.Exists(worldMarkerPath));
 
         // Deleting managed profile deletes its managed directory.
-        FrontendServerStorageService.DeleteServer(runtimePaths, importedManaged);
-        Assert.IsFalse(Directory.Exists(importedManaged.Metadata.DirectoryPath));
+        FrontendServerStorageService.DeleteServer(runtimePaths, renamedManaged);
+        Assert.IsFalse(Directory.Exists(renamedManaged.Metadata.DirectoryPath));
         Assert.AreEqual(0, FrontendServerStorageService.LoadProfiles(runtimePaths).Count);
+
+        // Guard against importing or deleting the managed Servers root directory itself.
+        var managedRoot = FrontendServerStorageService.GetManagedServersRootDirectory(runtimePaths);
+        Directory.CreateDirectory(managedRoot);
+        File.WriteAllText(Path.Combine(managedRoot, "server.jar"), "stub");
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            FrontendServerStorageService.ImportExistingTarget(runtimePaths, managedRoot));
+
+        var craftedRootProfile = new FrontendServerProfile(
+            new MinecraftServerMetadata(
+                Id: "root-guard",
+                Name: "Root Guard",
+                DirectoryPath: managedRoot,
+                CoreKind: MinecraftServerCoreKind.Vanilla,
+                MinecraftVersion: "1.21.4",
+                CoreVersion: "1.21.4",
+                LaunchTarget: "server.jar"),
+            new MinecraftServerPropertiesSnapshot(),
+            IsManagedDirectory: true);
+        FrontendServerStorageService.DeleteServer(runtimePaths, craftedRootProfile);
+        Assert.IsTrue(Directory.Exists(managedRoot), "DeleteServer must never delete the Servers root directory.");
     }
 
     [TestMethod]
@@ -105,8 +134,15 @@ public sealed class FrontendServerWorkflowTest
         };
         session.ProcessExited += (code, _) => exitedTcs.TrySetResult(code);
 
+        var customScriptPath = Path.Combine(serverDir, plan.StandaloneScriptFileName);
+        File.WriteAllText(customScriptPath, "# user custom script");
+
         session.StartProcess(metadata.Id, metadata.Name, plan, platformAdapter);
-        Assert.IsTrue(File.Exists(Path.Combine(serverDir, plan.StandaloneScriptFileName)));
+        Assert.AreEqual("# user custom script", File.ReadAllText(customScriptPath), "StartProcess must not overwrite an existing user start script.");
+
+        var exportedScriptPath = session.MaterializeStandaloneScript(plan, platformAdapter);
+        Assert.AreEqual(customScriptPath, exportedScriptPath);
+        Assert.AreNotEqual("# user custom script", File.ReadAllText(customScriptPath));
 
         var completedReady = await Task.WhenAny(readyTcs.Task, Task.Delay(TimeSpan.FromSeconds(10)));
         Assert.AreSame(readyTcs.Task, completedReady, "Server did not report Ready signal. Logs:\n" + session.GetVisibleLogText("<empty>"));
@@ -127,6 +163,64 @@ public sealed class FrontendServerWorkflowTest
         var completedExit = await Task.WhenAny(exitedTcs.Task, Task.Delay(TimeSpan.FromSeconds(5)));
         Assert.AreSame(exitedTcs.Task, completedExit);
         Assert.AreEqual(MinecraftServerProcessState.Stopped, session.State);
+        Assert.AreEqual(0, session.GetLastExitCodeForServer(metadata.Id));
+    }
+
+    [TestMethod]
+    public async Task SessionManager_TracksAnomalousExitCode_AndEntersFaultedState()
+    {
+        using var env = new ServerWorkflowTestEnvironment();
+        var serverDir = Path.Combine(env.DataDirectory, "Servers", "crash-test");
+        Directory.CreateDirectory(serverDir);
+        File.WriteAllText(Path.Combine(serverDir, "server.jar"), "stub");
+
+        var platformAdapter = new FrontendPlatformAdapter();
+        var crashingJavaPath = env.CreateCrashingJavaExecutable(platformAdapter, exitCode: 1);
+
+        var metadata = new MinecraftServerMetadata(
+            Id: "crash-srv",
+            Name: "Crash Test Server",
+            DirectoryPath: serverDir,
+            CoreKind: MinecraftServerCoreKind.Vanilla,
+            MinecraftVersion: "1.21.4",
+            CoreVersion: "1.21.4",
+            LaunchTarget: "server.jar",
+            JavaExecutablePath: crashingJavaPath,
+            EulaAccepted: true);
+
+        var plan = MinecraftServerLaunchPlanner.BuildLaunchPlan(
+            metadata,
+            crashingJavaPath,
+            MinecraftServerLaunchPlanner.DetectCurrentPlatform());
+
+        var exitedTcs = new TaskCompletionSource<(int Code, bool WasUserStop)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var session = new FrontendServerSessionManager();
+        session.ProcessExited += (code, userStop) => exitedTcs.TrySetResult((code, userStop));
+
+        session.StartProcess(metadata.Id, metadata.Name, plan, platformAdapter);
+        var completed = await Task.WhenAny(exitedTcs.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.AreSame(exitedTcs.Task, completed, "Crashing server process did not exit in time.");
+
+        var (exitCode, wasUserStop) = await exitedTcs.Task;
+        Assert.AreEqual(1, exitCode);
+        Assert.IsFalse(wasUserStop);
+        Assert.AreEqual(MinecraftServerProcessState.Faulted, session.State);
+        Assert.AreEqual(1, session.GetLastExitCodeForServer(metadata.Id));
+        StringAssert.Contains(
+            session.GetVisibleLogText(""),
+            "OutOfMemoryError: Java heap space",
+            "Fast-exiting process output must be completely drained before finalization.");
+
+        // Stopping from Preparing without a running process must still transition cleanly and raise StateChanged.
+        using var idleSession = new FrontendServerSessionManager();
+        var stateChangedCount = 0;
+        idleSession.StateChanged += () => stateChangedCount++;
+        idleSession.SetPreparingState("prep-srv", "Preparing Server");
+        stateChangedCount = 0;
+        await idleSession.StopAsync(TimeSpan.FromSeconds(1));
+        Assert.AreEqual(MinecraftServerProcessState.Stopped, idleSession.State);
+        Assert.IsNull(idleSession.ActiveServerId);
+        Assert.IsTrue(stateChangedCount >= 1, "StopAsync fast path must notify StateChanged.");
     }
 
     private static void CreateJarWithEmbeddedVersionJson(string jarPath, string versionId)
@@ -190,6 +284,27 @@ public sealed class FrontendServerWorkflowTest
                 "    exit 0\n" +
                 "  fi\n" +
                 "done\n",
+                new UTF8Encoding(false));
+            platformAdapter.EnsureFileExecutable(shPath);
+            return shPath;
+        }
+
+        public string CreateCrashingJavaExecutable(FrontendPlatformAdapter platformAdapter, int exitCode)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var cmdPath = Path.Combine(RootDirectory, "crashing-java.cmd");
+                File.WriteAllText(
+                    cmdPath,
+                    $"@echo off\r\necho java.lang.OutOfMemoryError: Java heap space 1>&2\r\nexit /b {exitCode}\r\n",
+                    new UTF8Encoding(false));
+                return cmdPath;
+            }
+
+            var shPath = Path.Combine(RootDirectory, "crashing-java.sh");
+            File.WriteAllText(
+                shPath,
+                $"#!/bin/sh\necho 'java.lang.OutOfMemoryError: Java heap space' >&2\nexit {exitCode}\n",
                 new UTF8Encoding(false));
             platformAdapter.EnsureFileExecutable(shPath);
             return shPath;

@@ -64,7 +64,23 @@ public sealed record MinecraftServerPropertiesSnapshot(
     int MaxPlayers = 20,
     string GameMode = "survival",
     string Difficulty = "normal",
-    string Motd = "A Minecraft Server");
+    string Motd = "A Minecraft Server",
+    string LevelName = "world");
+
+public sealed record MinecraftServerDiagnosticFileEntry(
+    string Category,
+    string RelativePath,
+    string FullPath,
+    DateTime LastWriteTimeUtc,
+    long SizeBytes);
+
+public sealed record MinecraftServerDiagnosticsReport(
+    bool HasCrashOrFault,
+    int? LastExitCode,
+    string? Headline,
+    string DetailExcerpt,
+    string? LatestCrashReportPath,
+    IReadOnlyList<MinecraftServerDiagnosticFileEntry> Files);
 
 public sealed record ResolvedMinecraftServerLaunchTarget(
     MinecraftServerLaunchTargetKind Kind,

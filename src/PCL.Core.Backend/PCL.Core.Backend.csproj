@@ -148,6 +148,7 @@
     <Compile Include="Minecraft/MinecraftCrashWorkflowService.cs" />
     <Compile Include="Minecraft/MinecraftLauncherProfilesFileService.cs" />
     <Compile Include="Minecraft/MinecraftInstanceNameService.cs" />
+    <Compile Include="Minecraft/Server/MinecraftServerDiagnosticsService.cs" />
     <Compile Include="Minecraft/Server/MinecraftServerLaunchPlanner.cs" />
     <Compile Include="Minecraft/Server/MinecraftServerModels.cs" />
     <Compile Include="Minecraft/Server/MinecraftServerPropertiesService.cs" />

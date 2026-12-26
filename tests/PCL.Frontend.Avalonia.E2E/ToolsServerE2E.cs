@@ -63,17 +63,37 @@ public sealed class ToolsServerE2E
         app.Launcher.ReloadToolsServerProfiles(importedProfile.Metadata.Id);
         await Settle();
 
-        // 3. Configure custom port and offline mode in UI
+        // 3. Configure custom port, custom world folder (level-name), and offline mode in UI
         var portBox = app.Window.Find<TextBox>("EditServerPortTextBox")!;
         portBox.Text = "25579";
+        var levelNameBox = app.Window.Find<TextBox>("EditServerLevelNameTextBox")!;
+        levelNameBox.Text = "survival_season_1";
         var onlineModeCheckBox = app.Window.Find<CheckBox>("EditServerOnlineModeCheckBox")!;
         onlineModeCheckBox.IsChecked = false;
         await Click(app.Window, app.Window.Find<PclButton>("SaveServerSettingsButton")!);
 
         Assert.AreEqual("127.0.0.1:25579", app.Window.Find<TextBlock>("ServerLocalAddressTextBlock")!.Text);
 
-        // 4. Click Start Server without EULA checked -> verifies in-window EULA overlay dialog (no separate popup window!)
+        // 3b. Rename the server via in-window text input overlay (never a separate popup window!)
         var windowCountBefore = app.Session.Windows.Count;
+        _ = Click(app.Window, app.Window.Find<PclButton>("RenameLocalServerButton")!);
+        await Wait(
+            () => app.Launcher.IsPromptOverlayVisible && app.Launcher.ShowPromptOverlayTextInput,
+            "In-app rename text input overlay did not appear.");
+        Assert.AreEqual(windowCountBefore, app.Session.Windows.Count, "Rename dialog must be hosted as an in-window overlay, never a separate OS window.");
+
+        var renameInputBox = app.Window.Find<TextBox>("PromptOverlayInputTextBox")!;
+        renameInputBox.Text = "E2E Survival Server";
+        await Settle();
+        var confirmRenameButton = app.Window.GetVisualDescendants().OfType<PclButton>()
+            .LastOrDefault(btn => btn.IsEffectivelyVisible && btn.Text == "Rename");
+        Assert.IsNotNull(confirmRenameButton, "Confirm Rename button was not found in overlay.");
+        await Click(app.Window, confirmRenameButton);
+        await Wait(
+            () => !app.Launcher.IsPromptOverlayVisible && app.Launcher.SelectedToolsServerProfile?.Metadata.Name == "E2E Survival Server",
+            "Server profile was not renamed.");
+
+        // 4. Click Start Server without EULA checked -> verifies in-window EULA overlay dialog (no separate popup window!)
         _ = Click(app.Window, app.Window.Find<PclButton>("StartOrStopServerButton")!);
         await Wait(
             () => app.Launcher.IsPromptOverlayVisible,
@@ -94,6 +114,7 @@ public sealed class ToolsServerE2E
         Assert.IsTrue(MinecraftServerPropertiesService.ReadEulaAcceptedFromFile(Path.Combine(serverDir, "eula.txt")));
         var savedProps = MinecraftServerPropertiesService.ReadPropertiesFile(Path.Combine(serverDir, "server.properties"));
         Assert.AreEqual(25579, savedProps.ServerPort);
+        Assert.AreEqual("survival_season_1", savedProps.LevelName);
         Assert.IsFalse(savedProps.OnlineMode);
 
         // 6. Send a console command and verify live output in console
@@ -120,11 +141,61 @@ public sealed class ToolsServerE2E
             () => app.Window.Find<TextBlock>("ServerStatusBadgeText")?.Text == "Running",
             "Status badge did not relocalize back to en-US.");
 
-        // 7. Click Stop Server and verify clean shutdown
+        // 7. Test one-click Restart while running (persists updated port 25580, stops gracefully, and restarts)
+        app.Window.Find<TextBox>("EditServerPortTextBox")!.Text = "25580";
+        await Settle();
+        await Click(app.Window, app.Window.Find<PclButton>("RestartLocalServerButton")!);
+        await Wait(
+            () => app.Window.Find<TextBlock>("ServerStatusBadgeText")?.Text == "Running"
+                  && MinecraftServerPropertiesService.ReadPropertiesFile(Path.Combine(serverDir, "server.properties")).ServerPort == 25580,
+            "Server did not restart with updated port 25580.");
+
+        commandBox = app.Window.Find<TextBox>("ServerConsoleCommandTextBox")!;
+        commandBox.Text = "say RestartOK";
+        await Settle();
+        await Click(app.Window, app.Window.Find<PclButton>("SendServerConsoleCommandButton")!);
+        await Wait(
+            () => app.Window.Find<TextBox>("ServerLiveLogConsole")?.Text?.Contains("Executed: say RestartOK") == true,
+            "Restarted server process did not respond to console commands.");
+
+        // 8. Simulate a crash report on disk, stop server, and verify crash banner + diagnostics viewer & .zip export
+        var crashDir = Path.Combine(serverDir, "crash-reports");
+        Directory.CreateDirectory(crashDir);
+        File.WriteAllText(
+            Path.Combine(crashDir, "crash-2026-12-26-e2e.txt"),
+            "---- Minecraft Crash Report ----\nDescription: Exception in server tick loop\n\njava.lang.RuntimeException: E2E test crash\n");
+
         await Click(app.Window, app.Window.Find<PclButton>("StartOrStopServerButton")!);
         await Wait(
             () => app.Window.Find<TextBlock>("ServerStatusBadgeText")?.Text == "Stopped",
             "Server did not return to Stopped status.");
+
+        await Wait(
+            () => app.Window.Find<Border>("ServerDiagnosticsBanner") is { IsEffectivelyVisible: true },
+            "Crash diagnostics banner did not appear after stopping with a crash report present.");
+        StringAssert.Contains(
+            app.Window.Find<TextBlock>("ServerDiagnosticsBannerText")!.Text,
+            "Exception in server tick loop");
+
+        _ = Click(app.Window, app.Window.Find<PclButton>("ViewServerDiagnosticsButton")!);
+        await Wait(
+            () => app.Launcher.IsPromptOverlayVisible,
+            "In-window diagnostics report overlay did not open.");
+        Assert.AreEqual(windowCountBefore, app.Session.Windows.Count, "Diagnostics viewer must remain an in-window overlay.");
+        StringAssert.Contains(app.Launcher.PromptOverlayMessage, "E2E test crash");
+        var confirmDiagButton = app.Window.Find<Control>("PromptOverlayHost")!
+            .GetVisualDescendants()
+            .OfType<PclButton>()
+            .LastOrDefault(btn => btn.IsEffectivelyVisible);
+        Assert.IsNotNull(confirmDiagButton, "Diagnostics overlay confirm button was not found.");
+        await Click(app.Window, confirmDiagButton);
+        await Wait(() => !app.Launcher.IsPromptOverlayVisible, "Diagnostics overlay did not close.");
+
+        await Click(app.Window, app.Window.Find<PclButton>("ExportServerDiagnosticsButton")!);
+        var diagnosticsDir = Path.Combine(serverDir, "diagnostics");
+        await Wait(
+            () => Directory.Exists(diagnosticsDir) && Directory.GetFiles(diagnosticsDir, "*.zip").Length == 1,
+            "Diagnostics .zip bundle was not exported.");
     });
 
     private static void CreateFakeServerJar(string jarPath, string mcVersion)

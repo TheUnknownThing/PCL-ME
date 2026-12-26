@@ -282,6 +282,18 @@ internal static class FrontendServerStorageService
         return SaveProfile(metadata, new MinecraftServerPropertiesSnapshot(), isManagedDirectory: true);
     }
 
+    public static FrontendServerProfile RenameProfile(FrontendServerProfile profile, string newDisplayName)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(newDisplayName);
+
+        var updatedMetadata = profile.Metadata with
+        {
+            Name = newDisplayName.Trim()
+        };
+        return SaveProfile(updatedMetadata, profile.Properties, profile.IsManagedDirectory);
+    }
+
     public static void DeleteServer(
         FrontendRuntimePaths runtimePaths,
         FrontendServerProfile profile,
@@ -290,22 +302,26 @@ internal static class FrontendServerStorageService
         ArgumentNullException.ThrowIfNull(runtimePaths);
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (!profile.IsManagedDirectory)
+        var fullTarget = NormalizeDirectoryPath(profile.Metadata.DirectoryPath);
+        var managedRoot = NormalizeDirectoryPath(GetManagedServersRootDirectory(runtimePaths));
+        var isDirectManagedDirectory = profile.IsManagedDirectory && IsDirectChildDirectoryOf(fullTarget, managedRoot);
+
+        if (!isDirectManagedDirectory)
         {
             var externals = LoadExternalServerDirectories(runtimePaths)
-                .Where(dir => !string.Equals(Path.GetFullPath(dir), Path.GetFullPath(profile.Metadata.DirectoryPath), GetPathComparison()))
+                .Where(dir => !string.Equals(NormalizeDirectoryPath(dir), fullTarget, GetPathComparison()))
                 .ToArray();
             SaveExternalServerDirectories(runtimePaths, externals);
 
-            if (!deleteFilesIfExternal)
+            if (!deleteFilesIfExternal || string.Equals(fullTarget, managedRoot, GetPathComparison()))
             {
                 return;
             }
         }
 
-        if (Directory.Exists(profile.Metadata.DirectoryPath))
+        if (Directory.Exists(fullTarget) && !string.Equals(fullTarget, managedRoot, GetPathComparison()))
         {
-            Directory.Delete(profile.Metadata.DirectoryPath, recursive: true);
+            Directory.Delete(fullTarget, recursive: true);
         }
     }
 
@@ -341,12 +357,17 @@ internal static class FrontendServerStorageService
         string? customDisplayName,
         string? preferredLaunchTarget = null)
     {
-        var fullDirectory = Path.GetFullPath(directoryPath);
+        var fullDirectory = NormalizeDirectoryPath(directoryPath);
+        var managedRoot = NormalizeDirectoryPath(GetManagedServersRootDirectory(runtimePaths));
+        if (string.Equals(fullDirectory, managedRoot, GetPathComparison()))
+        {
+            throw new InvalidOperationException("Cannot import the managed Servers root directory directly; select a specific server folder.");
+        }
+
         var detectedTarget = DetectRunnableTargetForAnyPlatform(fullDirectory, preferredLaunchTarget)
                              ?? throw new InvalidOperationException("No runnable server JAR or Forge/NeoForge argument file was found in the selected folder.");
 
-        var managedRoot = Path.GetFullPath(GetManagedServersRootDirectory(runtimePaths));
-        var isManaged = IsSubdirectoryOf(fullDirectory, managedRoot);
+        var isManaged = IsDirectChildDirectoryOf(fullDirectory, managedRoot);
         if (!isManaged)
         {
             RegisterExternalServerDirectory(runtimePaths, fullDirectory);
@@ -428,15 +449,23 @@ internal static class FrontendServerStorageService
                     ? MinecraftServerCoreKind.Vanilla
                     : MinecraftServerCoreKind.CustomJar;
 
+        string? inferredCoreLabel = coreKind == MinecraftServerCoreKind.CustomJar
+            ? fileName.Contains("purpur", StringComparison.OrdinalIgnoreCase)
+                ? "Purpur"
+                : fileName.Contains("spigot", StringComparison.OrdinalIgnoreCase)
+                    ? "Spigot"
+                    : null
+            : null;
+
         // Try reading version.json inside the jar archive if present (Vanilla / Paper / Fabric bundler jars often embed version.json)
         if (TryReadVersionFromJarArchive(target.FullPath) is { } jarMcVersion)
         {
-            return (coreKind, jarMcVersion, null);
+            return (coreKind, jarMcVersion, inferredCoreLabel);
         }
 
         var versionMatch = Regex.Match(fileName, @"(1\.\d+(?:\.\d+)?|2[5-9]\.\d+(?:\.\d+)?)");
         var inferredVersion = versionMatch.Success ? versionMatch.Groups[1].Value : "1.21.4";
-        return (coreKind, inferredVersion, null);
+        return (coreKind, inferredVersion, inferredCoreLabel);
     }
 
     private static string? TryReadVersionFromJarArchive(string jarPath)
@@ -566,13 +595,31 @@ internal static class FrontendServerStorageService
         localConfig.Sync();
     }
 
-    private static bool IsSubdirectoryOf(string candidatePath, string parentDirectoryPath)
+    private static string NormalizeDirectoryPath(string path)
     {
-        var normalizedParent = parentDirectoryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                               + Path.DirectorySeparatorChar;
-        var normalizedCandidate = candidatePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                                  + Path.DirectorySeparatorChar;
-        return normalizedCandidate.StartsWith(normalizedParent, GetPathComparison());
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full);
+        return string.Equals(full, root, GetPathComparison())
+            ? full
+            : full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    }
+
+    private static bool IsDirectChildDirectoryOf(string candidatePath, string parentDirectoryPath)
+    {
+        var normalizedCandidate = NormalizeDirectoryPath(candidatePath);
+        var normalizedParent = NormalizeDirectoryPath(parentDirectoryPath);
+        if (string.Equals(normalizedCandidate, normalizedParent, GetPathComparison()))
+        {
+            return false;
+        }
+
+        var candidateParent = Path.GetDirectoryName(normalizedCandidate);
+        if (string.IsNullOrWhiteSpace(candidateParent))
+        {
+            return false;
+        }
+
+        return string.Equals(NormalizeDirectoryPath(candidateParent), normalizedParent, GetPathComparison());
     }
 
     private static string BuildStableId(string fullDirectoryPath)

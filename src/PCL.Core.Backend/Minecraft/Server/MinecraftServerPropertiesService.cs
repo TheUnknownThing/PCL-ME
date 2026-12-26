@@ -132,13 +132,18 @@ public static class MinecraftServerPropertiesService
             ? rawMotd
             : defaults.Motd;
 
+        var levelName = values.TryGetValue("level-name", out var rawLevelName)
+            ? NormalizeLevelName(rawLevelName)
+            : defaults.LevelName;
+
         return new MinecraftServerPropertiesSnapshot(
             ServerPort: port,
             OnlineMode: onlineMode,
             MaxPlayers: maxPlayers,
             GameMode: gameMode,
             Difficulty: difficulty,
-            Motd: motd);
+            Motd: motd,
+            LevelName: levelName);
     }
 
     public static MinecraftServerPropertiesSnapshot ReadPropertiesFile(string propertiesFilePath)
@@ -171,6 +176,7 @@ public static class MinecraftServerPropertiesService
             ["max-players"] = safeMaxPlayers.ToString(CultureInfo.InvariantCulture),
             ["gamemode"] = NormalizeGameMode(snapshot.GameMode),
             ["difficulty"] = NormalizeDifficulty(snapshot.Difficulty),
+            ["level-name"] = EscapePropertyValue(NormalizeLevelName(snapshot.LevelName)),
             ["motd"] = EscapePropertyValue(snapshot.Motd ?? string.Empty)
         };
 
@@ -181,6 +187,7 @@ public static class MinecraftServerPropertiesService
             "max-players",
             "gamemode",
             "difficulty",
+            "level-name",
             "motd"
         };
 
@@ -270,6 +277,91 @@ public static class MinecraftServerPropertiesService
             "3" or "hard" => "hard",
             _ => "normal"
         };
+    }
+
+    public static string NormalizeLevelName(string? rawValue)
+    {
+        if (string.IsNullOrWhiteSpace(rawValue))
+        {
+            return "world";
+        }
+
+        var normalized = rawValue.Trim().Replace('\\', '/').Trim('/');
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return "world";
+        }
+
+        var segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (segments.Length == 0 || Array.Exists(segments, static seg => seg is "." or ".."))
+        {
+            return "world";
+        }
+
+        var invalidFileChars = Path.GetInvalidFileNameChars();
+        var cleanedSegments = new string[segments.Length];
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var chars = segments[i].ToCharArray();
+            for (var j = 0; j < chars.Length; j++)
+            {
+                if (Array.IndexOf(invalidFileChars, chars[j]) >= 0)
+                {
+                    chars[j] = '_';
+                }
+            }
+
+            cleanedSegments[i] = new string(chars).Trim();
+        }
+
+        var joined = string.Join("/", cleanedSegments).Trim('/');
+        return string.IsNullOrWhiteSpace(joined) ? "world" : joined;
+    }
+
+    public static string ResolveWorldDirectoryPath(string serverDirectory, string? levelName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serverDirectory);
+        var fullServerRoot = Path.GetFullPath(serverDirectory);
+        var safeLevelName = NormalizeLevelName(levelName);
+        var relativeOsPath = safeLevelName.Replace('/', Path.DirectorySeparatorChar);
+        var candidate = Path.GetFullPath(Path.Combine(fullServerRoot, relativeOsPath));
+
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var rootPrefix = fullServerRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                         + Path.DirectorySeparatorChar;
+        return candidate.StartsWith(rootPrefix, comparison)
+            ? candidate
+            : Path.Combine(fullServerRoot, "world");
+    }
+
+    public static string RedactSensitiveProperties(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return string.Empty;
+        }
+
+        var lines = new List<string>();
+        using var reader = new StringReader(content);
+        while (reader.ReadLine() is { } line)
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.Length > 0 && trimmed[0] is not ('#' or '!') && TrySplitPropertyLine(trimmed, out var rawKey, out _))
+            {
+                var key = UnescapePropertyToken(rawKey);
+                if (key.Contains("password", StringComparison.OrdinalIgnoreCase) ||
+                    key.Contains("secret", StringComparison.OrdinalIgnoreCase) ||
+                    key.Contains("token", StringComparison.OrdinalIgnoreCase))
+                {
+                    lines.Add($"{key}=<redacted>");
+                    continue;
+                }
+            }
+
+            lines.Add(line);
+        }
+
+        return string.Join("\n", lines) + "\n";
     }
 
     private static bool TrySplitPropertyLine(string line, out string key, out string value)

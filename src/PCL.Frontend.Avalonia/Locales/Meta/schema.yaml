@@ -1007,6 +1007,7 @@ shell:
         version_label: []
         port_label: []
         memory_label: []
+        level_name_label: []
         online_mode_label: []
         eula_label: []
         start_button: []
@@ -1026,9 +1027,12 @@ shell:
         start_button: []
         stop_button: []
         force_stop_button: []
+        restart_button: []
+        rename_button: []
         join_client_button: []
         copy_address_button: []
         open_folder_button: []
+        open_world_button: []
         export_script_button: []
         delete_button: []
       status:
@@ -1043,6 +1047,8 @@ shell:
         command_watermark: []
         send_button: []
         clear_button: []
+        view_diagnostics_button: []
+        export_diagnostics_button: []
       settings:
         java_label: []
         java_auto: []
@@ -1051,6 +1057,7 @@ shell:
         max_players_label: []
         gamemode_label: []
         difficulty_label: []
+        level_name_label: []
         motd_label: []
         jvm_args_label: []
         online_mode_label: []
@@ -1083,8 +1090,17 @@ shell:
           message:
           - name
           - path
+        rename:
+          title: []
+          prompt: []
         import_jar_title: []
         import_folder_title: []
+      diagnostics:
+        banner_text:
+        - headline
+        dialog_title:
+        - name
+        empty: []
       messages:
         created:
         - name
@@ -1092,7 +1108,13 @@ shell:
         - name
         saved:
         - name
+        renamed:
+        - name
+        restarting:
+        - name
         script_exported:
+        - path
+        diagnostics_exported:
         - path
         address_copied:
         - address

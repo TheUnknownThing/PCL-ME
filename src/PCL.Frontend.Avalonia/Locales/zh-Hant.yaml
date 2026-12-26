@@ -877,6 +877,7 @@ shell:
         version_label: 遊戲版本
         port_label: 服務連接埠
         memory_label: 最大記憶體 (MB)
+        level_name_label: 世界目錄 (level-name)
         online_mode_label: 開啟正版驗證 (online-mode)
         eula_label: 我已閱讀並同意 Minecraft EULA 最終使用者授權合約 (https://aka.ms/MinecraftEULA)
         start_button: 一鍵建立並啟動
@@ -896,9 +897,12 @@ shell:
         start_button: 一鍵啟動
         stop_button: 停止伺服器
         force_stop_button: 強制終止
+        restart_button: 一鍵重新啟動
+        rename_button: 重新命名
         join_client_button: 啟動用戶端進服
         copy_address_button: 複製位址
         open_folder_button: 開啟目錄
+        open_world_button: 世界目錄
         export_script_button: 產生啟動腳本
         delete_button: 刪除
       status:
@@ -913,6 +917,8 @@ shell:
         command_watermark: 輸入伺服器指令（如 list、op Steve、time set day，無需輸入前導 /）...
         send_button: 傳送
         clear_button: 清空
+        view_diagnostics_button: 檢視崩潰 / 日誌
+        export_diagnostics_button: 匯出診斷包 (.zip)
       settings:
         java_label: Java 執行階段
         java_auto: 自動匹配（依伺服端版本選擇或自動下載）
@@ -921,6 +927,7 @@ shell:
         max_players_label: 最大玩家
         gamemode_label: 預設模式
         difficulty_label: 遊戲難度
+        level_name_label: 世界目錄 (level-name)
         motd_label: 伺服器標語
         jvm_args_label: 附加 JVM 參數
         online_mode_label: 開啟正版驗證 (online-mode)
@@ -948,13 +955,23 @@ shell:
         delete:
           title: 移除伺服器
           message: 確定要移除伺服器「{name}」嗎？位於 {path} 的託管伺服端檔案將被刪除（外部匯入的目錄僅解除關聯，不刪檔案）。
+        rename:
+          title: 重新命名伺服器
+          prompt: 請輸入此伺服端實例的新顯示名稱：
         import_jar_title: 選擇伺服端核心 JAR 檔案
         import_folder_title: 選擇現有伺服端目錄
+      diagnostics:
+        banner_text: 偵測到異常退出或崩潰報告：{headline}
+        dialog_title: 伺服端崩潰與日誌診斷 — {name}
+        empty: 目前伺服端目錄暫無崩潰報告或歷史日誌檔案。
       messages:
         created: 已建立伺服器「{name}」。
         imported: 已匯入伺服器「{name}」。
         saved: 已儲存「{name}」的伺服器設定。
+        renamed: 已將伺服器重新命名為「{name}」。
+        restarting: 正在重新啟動伺服器「{name}」...
         script_exported: 已產生跨平台啟動腳本：{path}
+        diagnostics_exported: 已匯出伺服端診斷包：{path}
         address_copied: 已複製伺服器位址：{address}
         started: 正在啟動伺服器「{name}」...
         ready: 伺服器已就緒！直連位址：{address}

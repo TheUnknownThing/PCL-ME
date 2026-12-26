@@ -24,6 +24,7 @@ internal sealed partial class LauncherViewModel
 
     private FrontendServerSessionManager? _serverSessionManager;
     private bool _toolsServerInitialized;
+    private bool _toolsServerCatalogLoaded;
     private bool _isToolsServerBusy;
     private bool _isToolsServerCreateExpanded = true;
     private bool _suppressToolsServerSelectionSync;
@@ -37,6 +38,7 @@ internal sealed partial class LauncherViewModel
     private int _selectedToolsServerCreateVersionIndex;
     private string _toolsServerCreatePortText = "25565";
     private string _toolsServerCreateMemoryMbText = "2048";
+    private string _toolsServerCreateLevelName = "world";
     private bool _toolsServerCreateOnlineMode = true;
     private bool _toolsServerCreateAcceptEula;
 
@@ -46,24 +48,31 @@ internal sealed partial class LauncherViewModel
     private string _toolsServerEditMaxPlayersText = "20";
     private int _selectedToolsServerEditGameModeIndex;
     private int _selectedToolsServerEditDifficultyIndex = 2;
+    private string _toolsServerEditLevelName = "world";
     private string _toolsServerEditMotd = "A Minecraft Server";
     private string _toolsServerEditCustomJvmArgs = string.Empty;
     private bool _toolsServerEditOnlineMode = true;
     private bool _toolsServerEditAcceptEula;
     private string _toolsServerCommandInput = string.Empty;
     private string? _cachedToolsServerLanIp;
+    private MinecraftServerDiagnosticsReport? _currentToolsServerDiagnostics;
 
     private ActionCommand? _createAndStartToolsServerCommand;
     private ActionCommand? _importToolsServerJarCommand;
     private ActionCommand? _importToolsServerFolderCommand;
     private ActionCommand? _toggleToolsServerRunStateCommand;
+    private ActionCommand? _restartToolsServerCommand;
+    private ActionCommand? _renameToolsServerCommand;
     private ActionCommand? _joinToolsServerWithClientCommand;
     private ActionCommand? _copyToolsServerAddressCommand;
     private ActionCommand? _openToolsServerFolderCommand;
+    private ActionCommand? _openToolsServerWorldFolderCommand;
     private ActionCommand? _exportToolsServerScriptCommand;
     private ActionCommand? _deleteToolsServerCommand;
     private ActionCommand? _sendToolsServerCommandCommand;
     private ActionCommand? _clearToolsServerConsoleCommand;
+    private ActionCommand? _viewToolsServerDiagnosticsCommand;
+    private ActionCommand? _exportToolsServerDiagnosticsCommand;
     private ActionCommand? _saveToolsServerSettingsCommand;
 
     public ObservableCollection<string> ToolsServerProfileDisplayOptions { get; } = [];
@@ -90,6 +99,16 @@ internal sealed partial class LauncherViewModel
             () => _ = ToggleToolsServerRunStateAsync(),
             () => HasSelectedToolsServerProfile && (!_isToolsServerBusy || ServerSession.IsActive));
 
+    public ActionCommand RestartToolsServerCommand =>
+        _restartToolsServerCommand ??= new ActionCommand(
+            () => _ = RestartToolsServerAsync(),
+            () => IsSelectedToolsServerProcessInteractive && !_isToolsServerBusy);
+
+    public ActionCommand RenameToolsServerCommand =>
+        _renameToolsServerCommand ??= new ActionCommand(
+            () => _ = RenameToolsServerAsync(),
+            () => HasSelectedToolsServerProfile && !_isToolsServerBusy);
+
     public ActionCommand JoinToolsServerWithClientCommand =>
         _joinToolsServerWithClientCommand ??= new ActionCommand(
             () => _ = JoinToolsServerWithClientAsync(),
@@ -103,6 +122,11 @@ internal sealed partial class LauncherViewModel
     public ActionCommand OpenToolsServerFolderCommand =>
         _openToolsServerFolderCommand ??= new ActionCommand(
             OpenToolsServerFolder,
+            () => HasSelectedToolsServerProfile);
+
+    public ActionCommand OpenToolsServerWorldFolderCommand =>
+        _openToolsServerWorldFolderCommand ??= new ActionCommand(
+            OpenToolsServerWorldFolder,
             () => HasSelectedToolsServerProfile);
 
     public ActionCommand ExportToolsServerScriptCommand =>
@@ -124,6 +148,16 @@ internal sealed partial class LauncherViewModel
         _clearToolsServerConsoleCommand ??= new ActionCommand(
             () => ServerSession.ClearLogs());
 
+    public ActionCommand ViewToolsServerDiagnosticsCommand =>
+        _viewToolsServerDiagnosticsCommand ??= new ActionCommand(
+            () => _ = ViewToolsServerDiagnosticsAsync(),
+            () => HasSelectedToolsServerProfile);
+
+    public ActionCommand ExportToolsServerDiagnosticsCommand =>
+        _exportToolsServerDiagnosticsCommand ??= new ActionCommand(
+            ExportToolsServerDiagnostics,
+            () => HasSelectedToolsServerProfile);
+
     public ActionCommand SaveToolsServerSettingsCommand =>
         _saveToolsServerSettingsCommand ??= new ActionCommand(
             SaveToolsServerSettings,
@@ -142,6 +176,7 @@ internal sealed partial class LauncherViewModel
     public string ToolsServerCreateVersionLabel => LT("shell.tools.server.create.version_label");
     public string ToolsServerCreatePortLabel => LT("shell.tools.server.create.port_label");
     public string ToolsServerCreateMemoryLabel => LT("shell.tools.server.create.memory_label");
+    public string ToolsServerCreateLevelNameLabel => LT("shell.tools.server.create.level_name_label");
     public string ToolsServerCreateOnlineModeLabel => LT("shell.tools.server.create.online_mode_label");
     public string ToolsServerCreateEulaLabel => LT("shell.tools.server.create.eula_label");
     public string ToolsServerCreateStartButtonText => LT("shell.tools.server.create.start_button");
@@ -151,15 +186,20 @@ internal sealed partial class LauncherViewModel
     public string ToolsServerManageServerLabel => LT("shell.tools.server.manage.server_label");
     public string ToolsServerLocalAddressLabel => LT("shell.tools.server.manage.local_address_label");
     public string ToolsServerLanAddressLabel => LT("shell.tools.server.manage.lan_address_label");
+    public string ToolsServerRestartButtonText => LT("shell.tools.server.manage.restart_button");
+    public string ToolsServerRenameButtonText => LT("shell.tools.server.manage.rename_button");
     public string ToolsServerJoinClientButtonText => LT("shell.tools.server.manage.join_client_button");
     public string ToolsServerCopyAddressButtonText => LT("shell.tools.server.manage.copy_address_button");
     public string ToolsServerOpenFolderButtonText => LT("shell.tools.server.manage.open_folder_button");
+    public string ToolsServerOpenWorldButtonText => LT("shell.tools.server.manage.open_world_button");
     public string ToolsServerExportScriptButtonText => LT("shell.tools.server.manage.export_script_button");
     public string ToolsServerDeleteButtonText => LT("shell.tools.server.manage.delete_button");
 
     public string ToolsServerConsoleCommandWatermark => LT("shell.tools.server.console.command_watermark");
     public string ToolsServerConsoleSendButtonText => LT("shell.tools.server.console.send_button");
     public string ToolsServerConsoleClearButtonText => LT("shell.tools.server.console.clear_button");
+    public string ToolsServerViewDiagnosticsButtonText => LT("shell.tools.server.console.view_diagnostics_button");
+    public string ToolsServerExportDiagnosticsButtonText => LT("shell.tools.server.console.export_diagnostics_button");
 
     public string ToolsServerSettingsJavaLabel => LT("shell.tools.server.settings.java_label");
     public string ToolsServerSettingsPortLabel => LT("shell.tools.server.settings.port_label");
@@ -167,6 +207,7 @@ internal sealed partial class LauncherViewModel
     public string ToolsServerSettingsMaxPlayersLabel => LT("shell.tools.server.settings.max_players_label");
     public string ToolsServerSettingsGameModeLabel => LT("shell.tools.server.settings.gamemode_label");
     public string ToolsServerSettingsDifficultyLabel => LT("shell.tools.server.settings.difficulty_label");
+    public string ToolsServerSettingsLevelNameLabel => LT("shell.tools.server.settings.level_name_label");
     public string ToolsServerSettingsMotdLabel => LT("shell.tools.server.settings.motd_label");
     public string ToolsServerSettingsJvmArgsLabel => LT("shell.tools.server.settings.jvm_args_label");
     public string ToolsServerSettingsOnlineModeLabel => LT("shell.tools.server.settings.online_mode_label");
@@ -250,6 +291,12 @@ internal sealed partial class LauncherViewModel
     {
         get => _toolsServerCreateMemoryMbText;
         set => SetProperty(ref _toolsServerCreateMemoryMbText, value);
+    }
+
+    public string ToolsServerCreateLevelName
+    {
+        get => _toolsServerCreateLevelName;
+        set => SetProperty(ref _toolsServerCreateLevelName, value);
     }
 
     public bool ToolsServerCreateOnlineMode
@@ -367,6 +414,12 @@ internal sealed partial class LauncherViewModel
     {
         get => _toolsServerEditMotd;
         set => SetProperty(ref _toolsServerEditMotd, value);
+    }
+
+    public string ToolsServerEditLevelName
+    {
+        get => _toolsServerEditLevelName;
+        set => SetProperty(ref _toolsServerEditLevelName, value);
     }
 
     public string ToolsServerEditCustomJvmArgs
@@ -490,6 +543,27 @@ internal sealed partial class LauncherViewModel
 
     public string ToolsServerConsoleText => ServerSession.GetVisibleLogText(LT("shell.tools.server.console.empty"));
 
+    public bool ShowToolsServerDiagnosticsBanner =>
+        HasSelectedToolsServerProfile
+        && !IsSelectedToolsServerActive
+        && _currentToolsServerDiagnostics is { HasCrashOrFault: true };
+
+    public string ToolsServerDiagnosticsHeadlineText
+    {
+        get
+        {
+            if (_currentToolsServerDiagnostics is not { HasCrashOrFault: true } report)
+            {
+                return string.Empty;
+            }
+
+            var headline = string.IsNullOrWhiteSpace(report.Headline)
+                ? LT("shell.tools.server.status.faulted")
+                : report.Headline;
+            return LT("shell.tools.server.diagnostics.banner_text", ("headline", headline));
+        }
+    }
+
     internal FrontendServerProfile? SelectedToolsServerProfile =>
         _selectedToolsServerProfileIndex >= 0 && _selectedToolsServerProfileIndex < _toolsServerProfiles.Count
             ? _toolsServerProfiles[_selectedToolsServerProfileIndex]
@@ -520,6 +594,7 @@ internal sealed partial class LauncherViewModel
         manager.SignalDetected += (signal, _) => Dispatcher.UIThread.Post(() => HandleToolsServerLogSignal(signal));
         manager.ProcessExited += (exitCode, wasUserStop) => Dispatcher.UIThread.Post(() =>
         {
+            RefreshSelectedToolsServerDiagnostics();
             if (wasUserStop || exitCode == 0)
             {
                 AddActivity(
@@ -538,9 +613,8 @@ internal sealed partial class LauncherViewModel
         return manager;
     }
 
-    internal void InitializeToolsServerSurface()
+    internal void InitializeToolsServerSurface(bool activateSurface = true)
     {
-        EnsureServerSessionInitialized();
         var preferredInstanceVersion = ResolveSelectedClientInstanceVanillaVersion();
 
         if (!_toolsServerInitialized)
@@ -552,6 +626,17 @@ internal sealed partial class LauncherViewModel
             }
 
             PopulateServerVersionOptions(FrontendServerCatalogService.GetFallbackReleaseVersions(preferredInstanceVersion), preferredInstanceVersion);
+        }
+
+        if (!activateSurface)
+        {
+            return;
+        }
+
+        EnsureServerSessionInitialized();
+        if (!_toolsServerCatalogLoaded)
+        {
+            _toolsServerCatalogLoaded = true;
             _ = RefreshToolsServerVersionCatalogAsync(preferredInstanceVersion, forceRefresh: false);
         }
 
@@ -582,6 +667,11 @@ internal sealed partial class LauncherViewModel
                 forceRefresh);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                if (_currentRoute is not { Page: LauncherFrontendPageKey.Tools, Subpage: LauncherFrontendSubpageKey.ToolsServer })
+                {
+                    return;
+                }
+
                 PopulateServerVersionOptions(
                     versions,
                     string.IsNullOrWhiteSpace(currentSelectedVersion) ? preferredVersion : currentSelectedVersion);
@@ -715,6 +805,9 @@ internal sealed partial class LauncherViewModel
     {
         if (SelectedToolsServerProfile is not { } profile)
         {
+            _currentToolsServerDiagnostics = null;
+            RaisePropertyChanged(nameof(ShowToolsServerDiagnosticsBanner));
+            RaisePropertyChanged(nameof(ToolsServerDiagnosticsHeadlineText));
             return;
         }
 
@@ -723,6 +816,7 @@ internal sealed partial class LauncherViewModel
         ToolsServerEditPortText = profile.Properties.ServerPort.ToString(CultureInfo.InvariantCulture);
         ToolsServerEditMemoryMbText = profile.Metadata.MaxMemoryMb.ToString(CultureInfo.InvariantCulture);
         ToolsServerEditMaxPlayersText = profile.Properties.MaxPlayers.ToString(CultureInfo.InvariantCulture);
+        ToolsServerEditLevelName = profile.Properties.LevelName;
         ToolsServerEditMotd = profile.Properties.Motd;
         ToolsServerEditCustomJvmArgs = profile.Metadata.CustomJvmArguments;
         ToolsServerEditOnlineMode = profile.Properties.OnlineMode;
@@ -735,6 +829,8 @@ internal sealed partial class LauncherViewModel
         var difficultyIndex = Array.IndexOf(ServerDifficultyKeys, MinecraftServerPropertiesService.NormalizeDifficulty(profile.Properties.Difficulty));
         _selectedToolsServerEditDifficultyIndex = difficultyIndex >= 0 ? difficultyIndex : 2;
         RaisePropertyChanged(nameof(SelectedToolsServerEditDifficultyIndex));
+
+        RefreshSelectedToolsServerDiagnostics();
     }
 
     private async Task CreateAndStartToolsServerAsync()
@@ -752,16 +848,10 @@ internal sealed partial class LauncherViewModel
             return;
         }
 
-        var acceptedEula = ToolsServerCreateAcceptEula;
+        var acceptedEula = ToolsServerCreateAcceptEula || await PromptForServerEulaAgreementAsync();
         if (!acceptedEula)
         {
-            acceptedEula = await PromptForServerEulaAgreementAsync();
-            if (!acceptedEula)
-            {
-                return;
-            }
-
-            ToolsServerCreateAcceptEula = true;
+            return;
         }
 
         var coreKind = CreateServerCoreKinds[Math.Clamp(SelectedToolsServerCreateCoreIndex, 0, CreateServerCoreKinds.Length - 1)];
@@ -774,6 +864,7 @@ internal sealed partial class LauncherViewModel
 
         SetToolsServerBusy(true);
         string? createdDirectory = null;
+        var profileSaved = false;
         try
         {
             createdDirectory = FrontendServerStorageService.AllocateManagedServerDirectory(
@@ -817,17 +908,22 @@ internal sealed partial class LauncherViewModel
                 UseNoGui: true,
                 EulaAccepted: true);
 
+            var levelName = MinecraftServerPropertiesService.NormalizeLevelName(ToolsServerCreateLevelName);
             var properties = new MinecraftServerPropertiesSnapshot(
                 ServerPort: port,
                 OnlineMode: ToolsServerCreateOnlineMode,
                 MaxPlayers: 20,
                 GameMode: "survival",
                 Difficulty: "normal",
-                Motd: $"{serverName} - Powered by PCL-ME");
+                Motd: $"{serverName} - Powered by PCL-ME",
+                LevelName: levelName);
 
             var savedProfile = FrontendServerStorageService.SaveProfile(metadata, properties, isManagedDirectory: true);
+            profileSaved = true;
             _isToolsServerCreateExpanded = false;
             ToolsServerCreateName = BuildDefaultNewServerName();
+            ToolsServerCreateLevelName = "world";
+            ToolsServerCreateAcceptEula = false;
             ReloadToolsServerProfiles(preferredSelectedId: savedProfile.Metadata.Id);
 
             AddActivity(
@@ -838,12 +934,21 @@ internal sealed partial class LauncherViewModel
         }
         catch (OperationCanceledException)
         {
-            CleanupEmptyServerDirectory(createdDirectory);
+            ServerSession.ResetFromPreparingIfIdle();
+            if (!profileSaved)
+            {
+                CleanupEmptyServerDirectory(createdDirectory);
+            }
         }
         catch (Exception ex)
         {
-            CleanupEmptyServerDirectory(createdDirectory);
-            ServerSession.AppendSystemMessage(ex.Message);
+            ServerSession.ResetFromPreparingIfIdle(faulted: profileSaved, message: $"[PCL-ME] {ex.Message}");
+            RefreshSelectedToolsServerDiagnostics();
+            if (!profileSaved)
+            {
+                CleanupEmptyServerDirectory(createdDirectory);
+            }
+
             AvaloniaHintBus.Show(ex.Message, AvaloniaHintTheme.Error);
             AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
         }
@@ -975,12 +1080,93 @@ internal sealed partial class LauncherViewModel
         catch (Exception ex)
         {
             ServerSession.ResetFromPreparingIfIdle(faulted: true, message: $"[PCL-ME] {ex.Message}");
+            RefreshSelectedToolsServerDiagnostics();
             AvaloniaHintBus.Show(ex.Message, AvaloniaHintTheme.Error);
             AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
         }
         finally
         {
             SetToolsServerBusy(false);
+        }
+    }
+
+    private async Task RestartToolsServerAsync()
+    {
+        if (_isToolsServerBusy || SelectedToolsServerProfile is not { } profile || !IsSelectedToolsServerProcessInteractive)
+        {
+            return;
+        }
+
+        SetToolsServerBusy(true);
+        try
+        {
+            var updatedProfile = BuildAndPersistEditedServerProfile(profile);
+            var restartingMessage = LT("shell.tools.server.messages.restarting", ("name", updatedProfile.Metadata.Name));
+            ServerSession.AppendSystemMessage(restartingMessage);
+            AddActivity(LT("shell.navigation.subpages.tools_server.title"), restartingMessage);
+
+            await ServerSession.StopAsync(TimeSpan.FromSeconds(12));
+            await StartSelectedToolsServerCoreAsync(updatedProfile);
+        }
+        catch (OperationCanceledException)
+        {
+            ServerSession.ResetFromPreparingIfIdle();
+        }
+        catch (Exception ex)
+        {
+            ServerSession.ResetFromPreparingIfIdle(faulted: true, message: $"[PCL-ME] {ex.Message}");
+            RefreshSelectedToolsServerDiagnostics();
+            AvaloniaHintBus.Show(ex.Message, AvaloniaHintTheme.Error);
+            AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
+        }
+        finally
+        {
+            SetToolsServerBusy(false);
+        }
+    }
+
+    private async Task RenameToolsServerAsync()
+    {
+        if (_isToolsServerBusy || SelectedToolsServerProfile is not { } profile)
+        {
+            return;
+        }
+
+        string? inputName;
+        try
+        {
+            inputName = await _launcherActionService.PromptForTextAsync(
+                LT("shell.tools.server.dialogs.rename.title"),
+                LT("shell.tools.server.dialogs.rename.prompt"),
+                profile.Metadata.Name,
+                LT("shell.tools.server.manage.rename_button"));
+        }
+        catch (Exception ex)
+        {
+            AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
+            return;
+        }
+
+        var trimmed = inputName?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) ||
+            string.Equals(trimmed, profile.Metadata.Name, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        try
+        {
+            var renamed = FrontendServerStorageService.RenameProfile(profile, trimmed);
+            ServerSession.UpdateActiveServerName(renamed.Metadata.Id, renamed.Metadata.Name);
+            UpdateCachedToolsServerProfile(renamed);
+            var message = LT("shell.tools.server.messages.renamed", ("name", renamed.Metadata.Name));
+            AvaloniaHintBus.Show(message, AvaloniaHintTheme.Success);
+            AddActivity(LT("shell.navigation.subpages.tools_server.title"), message);
+        }
+        catch (Exception ex)
+        {
+            AvaloniaHintBus.Show(ex.Message, AvaloniaHintTheme.Error);
+            AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
         }
     }
 
@@ -1181,13 +1367,17 @@ internal sealed partial class LauncherViewModel
             EulaAccepted = ToolsServerEditAcceptEula
         };
 
+        var normalizedLevelName = MinecraftServerPropertiesService.NormalizeLevelName(ToolsServerEditLevelName);
+        ToolsServerEditLevelName = normalizedLevelName;
+
         var updatedProperties = new MinecraftServerPropertiesSnapshot(
             ServerPort: ParseServerPortOrDefault(ToolsServerEditPortText),
             OnlineMode: ToolsServerEditOnlineMode,
             MaxPlayers: ParseServerMaxPlayersOrDefault(ToolsServerEditMaxPlayersText),
             GameMode: ServerGameModeKeys[Math.Clamp(SelectedToolsServerEditGameModeIndex, 0, ServerGameModeKeys.Length - 1)],
             Difficulty: ServerDifficultyKeys[Math.Clamp(SelectedToolsServerEditDifficultyIndex, 0, ServerDifficultyKeys.Length - 1)],
-            Motd: ToolsServerEditMotd ?? string.Empty);
+            Motd: ToolsServerEditMotd ?? string.Empty,
+            LevelName: normalizedLevelName);
 
         var saved = FrontendServerStorageService.SaveProfile(
             updatedMetadata,
@@ -1290,6 +1480,95 @@ internal sealed partial class LauncherViewModel
         else
         {
             AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), error ?? profile.Metadata.DirectoryPath);
+        }
+    }
+
+    private void OpenToolsServerWorldFolder()
+    {
+        if (SelectedToolsServerProfile is not { } profile)
+        {
+            return;
+        }
+
+        var worldDirectory = MinecraftServerPropertiesService.ResolveWorldDirectoryPath(
+            profile.Metadata.DirectoryPath,
+            ToolsServerEditLevelName);
+        Directory.CreateDirectory(worldDirectory);
+        if (_launcherActionService.TryOpenExternalTarget(worldDirectory, out var error))
+        {
+            AddActivity(LT("shell.navigation.subpages.tools_server.title"), worldDirectory);
+        }
+        else
+        {
+            AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), error ?? worldDirectory);
+        }
+    }
+
+    private void RefreshSelectedToolsServerDiagnostics()
+    {
+        if (SelectedToolsServerProfile is not { } profile)
+        {
+            _currentToolsServerDiagnostics = null;
+        }
+        else
+        {
+            _currentToolsServerDiagnostics = MinecraftServerDiagnosticsService.Inspect(
+                profile.Metadata.DirectoryPath,
+                ServerSession.GetLogLinesSnapshot(profile.Metadata.Id),
+                ServerSession.GetLastExitCodeForServer(profile.Metadata.Id));
+        }
+
+        RaisePropertyChanged(nameof(ShowToolsServerDiagnosticsBanner));
+        RaisePropertyChanged(nameof(ToolsServerDiagnosticsHeadlineText));
+    }
+
+    private async Task ViewToolsServerDiagnosticsAsync()
+    {
+        if (SelectedToolsServerProfile is not { } profile)
+        {
+            return;
+        }
+
+        RefreshSelectedToolsServerDiagnostics();
+        var detail = _currentToolsServerDiagnostics?.DetailExcerpt;
+        var body = string.IsNullOrWhiteSpace(detail)
+            ? LT("shell.tools.server.diagnostics.empty")
+            : detail;
+        await ShowInAppAlertAsync(
+            LT("shell.tools.server.diagnostics.dialog_title", ("name", profile.Metadata.Name)),
+            body,
+            T("common.actions.confirm"));
+    }
+
+    private void ExportToolsServerDiagnostics()
+    {
+        if (SelectedToolsServerProfile is not { } profile)
+        {
+            return;
+        }
+
+        try
+        {
+            RefreshSelectedToolsServerDiagnostics();
+            var archivePath = Path.Combine(
+                profile.Metadata.DirectoryPath,
+                "diagnostics",
+                $"server-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+            var exportedPath = MinecraftServerDiagnosticsService.ExportArchive(
+                profile.Metadata.DirectoryPath,
+                archivePath,
+                profile.Metadata,
+                ServerSession.GetLogLinesSnapshot(profile.Metadata.Id),
+                ServerSession.GetLastExitCodeForServer(profile.Metadata.Id));
+
+            var message = LT("shell.tools.server.messages.diagnostics_exported", ("path", exportedPath));
+            AvaloniaHintBus.Show(message, AvaloniaHintTheme.Success);
+            AddActivity(LT("shell.navigation.subpages.tools_server.title"), message);
+        }
+        catch (Exception ex)
+        {
+            AvaloniaHintBus.Show(ex.Message, AvaloniaHintTheme.Error);
+            AddFailureActivity(LT("shell.navigation.subpages.tools_server.title"), ex.Message);
         }
     }
 
@@ -1414,6 +1693,7 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(ToolsServerCreateVersionLabel));
         RaisePropertyChanged(nameof(ToolsServerCreatePortLabel));
         RaisePropertyChanged(nameof(ToolsServerCreateMemoryLabel));
+        RaisePropertyChanged(nameof(ToolsServerCreateLevelNameLabel));
         RaisePropertyChanged(nameof(ToolsServerCreateOnlineModeLabel));
         RaisePropertyChanged(nameof(ToolsServerCreateEulaLabel));
         RaisePropertyChanged(nameof(ToolsServerCreateStartButtonText));
@@ -1422,20 +1702,26 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(ToolsServerManageServerLabel));
         RaisePropertyChanged(nameof(ToolsServerLocalAddressLabel));
         RaisePropertyChanged(nameof(ToolsServerLanAddressLabel));
+        RaisePropertyChanged(nameof(ToolsServerRestartButtonText));
+        RaisePropertyChanged(nameof(ToolsServerRenameButtonText));
         RaisePropertyChanged(nameof(ToolsServerJoinClientButtonText));
         RaisePropertyChanged(nameof(ToolsServerCopyAddressButtonText));
         RaisePropertyChanged(nameof(ToolsServerOpenFolderButtonText));
+        RaisePropertyChanged(nameof(ToolsServerOpenWorldButtonText));
         RaisePropertyChanged(nameof(ToolsServerExportScriptButtonText));
         RaisePropertyChanged(nameof(ToolsServerDeleteButtonText));
         RaisePropertyChanged(nameof(ToolsServerConsoleCommandWatermark));
         RaisePropertyChanged(nameof(ToolsServerConsoleSendButtonText));
         RaisePropertyChanged(nameof(ToolsServerConsoleClearButtonText));
+        RaisePropertyChanged(nameof(ToolsServerViewDiagnosticsButtonText));
+        RaisePropertyChanged(nameof(ToolsServerExportDiagnosticsButtonText));
         RaisePropertyChanged(nameof(ToolsServerSettingsJavaLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsPortLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsMemoryLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsMaxPlayersLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsGameModeLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsDifficultyLabel));
+        RaisePropertyChanged(nameof(ToolsServerSettingsLevelNameLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsMotdLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsJvmArgsLabel));
         RaisePropertyChanged(nameof(ToolsServerSettingsOnlineModeLabel));
@@ -1448,7 +1734,7 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(ToolsServerDifficultyOptions));
         RaisePropertyChanged(nameof(SelectedToolsServerEditDifficultyIndex));
 
-        if (_toolsServerInitialized)
+        if (_toolsServerCatalogLoaded)
         {
             RefreshToolsServerJavaOptions();
             _suppressToolsServerSelectionSync = true;
@@ -1481,17 +1767,24 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(ToolsServerLocalAddressValue));
         RaisePropertyChanged(nameof(ToolsServerLanAddressValue));
         RaisePropertyChanged(nameof(ToolsServerConsoleText));
+        RaisePropertyChanged(nameof(ShowToolsServerDiagnosticsBanner));
+        RaisePropertyChanged(nameof(ToolsServerDiagnosticsHeadlineText));
 
         _createAndStartToolsServerCommand?.NotifyCanExecuteChanged();
         _importToolsServerJarCommand?.NotifyCanExecuteChanged();
         _importToolsServerFolderCommand?.NotifyCanExecuteChanged();
         _toggleToolsServerRunStateCommand?.NotifyCanExecuteChanged();
+        _restartToolsServerCommand?.NotifyCanExecuteChanged();
+        _renameToolsServerCommand?.NotifyCanExecuteChanged();
         _joinToolsServerWithClientCommand?.NotifyCanExecuteChanged();
         _copyToolsServerAddressCommand?.NotifyCanExecuteChanged();
         _openToolsServerFolderCommand?.NotifyCanExecuteChanged();
+        _openToolsServerWorldFolderCommand?.NotifyCanExecuteChanged();
         _exportToolsServerScriptCommand?.NotifyCanExecuteChanged();
         _deleteToolsServerCommand?.NotifyCanExecuteChanged();
         _sendToolsServerCommandCommand?.NotifyCanExecuteChanged();
+        _viewToolsServerDiagnosticsCommand?.NotifyCanExecuteChanged();
+        _exportToolsServerDiagnosticsCommand?.NotifyCanExecuteChanged();
         _saveToolsServerSettingsCommand?.NotifyCanExecuteChanged();
     }
 

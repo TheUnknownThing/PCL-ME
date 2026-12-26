@@ -877,6 +877,7 @@ shell:
         version_label: 游戏版本
         port_label: 服务端口
         memory_label: 最大内存 (MB)
+        level_name_label: 世界目录 (level-name)
         online_mode_label: 开启正版验证 (online-mode)
         eula_label: 我已阅读并同意 Minecraft EULA 最终用户许可协议 (https://aka.ms/MinecraftEULA)
         start_button: 一键创建并启动
@@ -896,9 +897,12 @@ shell:
         start_button: 一键启动
         stop_button: 停止服务器
         force_stop_button: 强制终止
+        restart_button: 一键重启
+        rename_button: 重命名
         join_client_button: 启动客户端进服
         copy_address_button: 复制地址
         open_folder_button: 打开目录
+        open_world_button: 世界目录
         export_script_button: 生成启动脚本
         delete_button: 删除
       status:
@@ -913,6 +917,8 @@ shell:
         command_watermark: 输入服务器指令（如 list、op Steve、time set day，无需输入前导 /）...
         send_button: 发送
         clear_button: 清空
+        view_diagnostics_button: 查看崩溃 / 日志
+        export_diagnostics_button: 导出诊断包 (.zip)
       settings:
         java_label: Java 运行时
         java_auto: 自动匹配（按服务端版本选择或自动下载）
@@ -921,6 +927,7 @@ shell:
         max_players_label: 最大玩家
         gamemode_label: 默认模式
         difficulty_label: 游戏难度
+        level_name_label: 世界目录 (level-name)
         motd_label: 服务器标语
         jvm_args_label: 附加 JVM 参数
         online_mode_label: 开启正版验证 (online-mode)
@@ -948,13 +955,23 @@ shell:
         delete:
           title: 移除服务器
           message: 确定要移除服务器“{name}”吗？位于 {path} 的托管服务端文件将被删除（外部导入的目录仅解除关联，不删文件）。
+        rename:
+          title: 重命名服务器
+          prompt: 请输入该服务端实例的新显示名称：
         import_jar_title: 选择服务端核心 JAR 文件
         import_folder_title: 选择已有服务端目录
+      diagnostics:
+        banner_text: 检测到异常退出或崩溃报告：{headline}
+        dialog_title: 服务端崩溃与日志诊断 — {name}
+        empty: 当前服务端目录暂无崩溃报告或历史日志文件。
       messages:
         created: 已创建服务器“{name}”。
         imported: 已导入服务器“{name}”。
         saved: 已保存“{name}”的服务器配置。
+        renamed: 已将服务器重命名为“{name}”。
+        restarting: 正在重启服务器“{name}”...
         script_exported: 已生成跨平台启动脚本：{path}
+        diagnostics_exported: 已导出服务端诊断包：{path}
         address_copied: 已复制服务器地址：{address}
         started: 正在启动服务器“{name}”...
         ready: 服务器已就绪！直连地址：{address}

@@ -877,6 +877,7 @@ shell:
         version_label: Versión
         port_label: Puerto
         memory_label: Memoria máx. (MB)
+        level_name_label: Carpeta del mundo (level-name)
         online_mode_label: Autenticación en línea (online-mode)
         eula_label: Acepto el CLUF de Minecraft (https://aka.ms/MinecraftEULA)
         start_button: Crear e iniciar
@@ -896,9 +897,12 @@ shell:
         start_button: Iniciar servidor
         stop_button: Detener servidor
         force_stop_button: Forzar detención
+        restart_button: Reiniciar
+        rename_button: Renombrar
         join_client_button: Iniciar y unirse
         copy_address_button: Copiar dirección
         open_folder_button: Abrir carpeta
+        open_world_button: Carpeta del mundo
         export_script_button: Exportar script
         delete_button: Eliminar
       status:
@@ -913,6 +917,8 @@ shell:
         command_watermark: Escribe un comando del servidor (ej. list, op Steve, sin /)...
         send_button: Enviar
         clear_button: Limpiar
+        view_diagnostics_button: Ver fallos / registros
+        export_diagnostics_button: Exportar diagnóstico (.zip)
       settings:
         java_label: Entorno Java
         java_auto: Automático (según versión de Minecraft)
@@ -921,6 +927,7 @@ shell:
         max_players_label: Jugadores máx.
         gamemode_label: Modo de juego
         difficulty_label: Dificultad
+        level_name_label: Carpeta del mundo (level-name)
         motd_label: MOTD del servidor
         jvm_args_label: Argumentos JVM extra
         online_mode_label: Autenticación en línea (online-mode)
@@ -948,13 +955,23 @@ shell:
         delete:
           title: Eliminar servidor
           message: ¿Eliminar el servidor '{name}'? Los archivos gestionados en {path} se borrarán (las carpetas externas importadas solo se desvincularán).
+        rename:
+          title: Renombrar servidor
+          prompt: Introduce un nuevo nombre visible para esta instancia de servidor.
         import_jar_title: Seleccionar JAR del servidor
         import_folder_title: Seleccionar carpeta del servidor
+      diagnostics:
+        banner_text: 'Fallo o cierre inesperado detectado: {headline}'
+        dialog_title: 'Diagnóstico del servidor — {name}'
+        empty: Aún no se encontraron informes de fallos ni archivos de registro para este servidor.
       messages:
         created: Servidor '{name}' creado.
         imported: Servidor '{name}' importado.
         saved: Configuración guardada para '{name}'.
+        renamed: "Servidor renombrado a '{name}'."
+        restarting: Reiniciando servidor '{name}'...
         script_exported: 'Script de inicio generado: {path}'
+        diagnostics_exported: 'Paquete de diagnóstico exportado: {path}'
         address_copied: 'Dirección copiada: {address}'
         started: Iniciando servidor '{name}'...
         ready: ¡El servidor está listo en {address}!

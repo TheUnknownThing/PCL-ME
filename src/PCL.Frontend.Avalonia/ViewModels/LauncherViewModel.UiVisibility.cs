@@ -22,6 +22,10 @@ internal sealed partial class LauncherViewModel
 
     public bool ShowLaunchInstanceManagementButtons => FrontendUiVisibilityService.ShouldShowLaunchInstanceManagement(GetUiVisibilityPreferences());
 
+    internal bool IsToolsServerVisible => FrontendUiVisibilityService.IsRouteVisible(
+        new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsServer),
+        GetUiVisibilityPreferences());
+
     private void OpenSelectedInstanceSetup()
     {
         if (!HasSelectedInstance)
@@ -42,6 +46,7 @@ internal sealed partial class LauncherViewModel
     public void ToggleHiddenItemsOverride()
     {
         _showHiddenItemsOverride = !_showHiddenItemsOverride;
+        ReloadToolsComposition();
         RefreshLauncherState(_showHiddenItemsOverride ? "Feature hiding has been temporarily disabled." : "Feature hiding has been re-enabled.");
         RaiseUiVisibilityProperties();
     }
@@ -55,5 +60,7 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(UiFeatureHiddenCardHeader));
         RaisePropertyChanged(nameof(ShowLaunchInstanceManagementButtons));
         RaisePropertyChanged(nameof(ShowInstanceResourceCheckButton));
+        RefreshVisibleToolboxActions();
+        ExtensionSession?.RefreshLocations();
     }
 }

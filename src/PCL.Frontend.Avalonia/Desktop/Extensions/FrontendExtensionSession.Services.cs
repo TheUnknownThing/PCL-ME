@@ -23,7 +23,7 @@ internal sealed partial class FrontendExtensionSession
             Title = _text.T("shell.navigation.subpages.tools_server.title"),
             TitleKey = "shell.navigation.subpages.tools_server.title",
             Keywords = ["server", "host", "dedicated", "paper", "fabric", "vanilla"]
-        }, _ => NavigateAsync("Tools/ToolsServer", cancellationToken: _), () => CanInteract));
+        }, _ => NavigateAsync("Tools/ToolsServer", cancellationToken: _), () => CanInteract && _launcher.IsToolsServerVisible));
         _hostRegistrations.Add(Host.RegisterHostCommand(new() { Id = "pcl.launcher.quit", Title = _text.T("desktop.actions.quit"), TitleKey = "desktop.actions.quit" }, _ =>
         { _shell.Quit(); return ValueTask.CompletedTask; }));
         _hostRegistrations.Add(Host.RegisterHostSearch("pcl.launcher.commands", async (query, token) =>

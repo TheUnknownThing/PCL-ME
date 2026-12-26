@@ -59,6 +59,12 @@ internal sealed partial class LauncherViewModel
         foreach (var item in group.Items)
         {
             var route = new LauncherFrontendRoute(group.Page, item.Subpage);
+            if (route == new LauncherFrontendRoute(LauncherFrontendPageKey.Tools, LauncherFrontendSubpageKey.ToolsServer)
+                && !IsToolsServerVisible)
+            {
+                continue;
+            }
+
             locations.Add(new(group.Page + "/" + item.Subpage, LauncherLocalizationService.ResolveRouteLabel(route, _i18n), LauncherLocalizationService.ResolveRouteLabel(new(group.Page), _i18n)));
         }
         AddSettings("Setup/SetupLaunch", SetupText.Launch);

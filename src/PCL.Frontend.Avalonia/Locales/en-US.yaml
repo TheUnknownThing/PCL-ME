@@ -877,6 +877,7 @@ shell:
         version_label: Version
         port_label: Port
         memory_label: Max Memory (MB)
+        level_name_label: World Folder (level-name)
         online_mode_label: Online authentication (online-mode)
         eula_label: I agree to the Minecraft EULA (https://aka.ms/MinecraftEULA)
         start_button: Create & Start
@@ -896,9 +897,12 @@ shell:
         start_button: Start Server
         stop_button: Stop Server
         force_stop_button: Force Stop
+        restart_button: Restart
+        rename_button: Rename
         join_client_button: Launch & Join
         copy_address_button: Copy Address
         open_folder_button: Open Folder
+        open_world_button: World Folder
         export_script_button: Export Script
         delete_button: Delete
       status:
@@ -913,6 +917,8 @@ shell:
         command_watermark: Enter server command (e.g. list, op Steve, say Hello — no leading / needed)...
         send_button: Send
         clear_button: Clear
+        view_diagnostics_button: View Crash / Logs
+        export_diagnostics_button: Export Diagnostics (.zip)
       settings:
         java_label: Java Runtime
         java_auto: Auto (match server Minecraft version)
@@ -921,6 +927,7 @@ shell:
         max_players_label: Max Players
         gamemode_label: Game Mode
         difficulty_label: Difficulty
+        level_name_label: World Folder (level-name)
         motd_label: Server MOTD
         jvm_args_label: Extra JVM Args
         online_mode_label: Online authentication (online-mode)
@@ -948,13 +955,23 @@ shell:
         delete:
           title: Remove Server
           message: Remove server '{name}'? Managed server files under {path} will be deleted (imported external folders are only unlinked).
+        rename:
+          title: Rename Server
+          prompt: Enter a new display name for this server instance.
         import_jar_title: Select Server Core JAR
         import_folder_title: Select Existing Server Folder
+      diagnostics:
+        banner_text: 'Crash or fault detected: {headline}'
+        dialog_title: 'Server Diagnostics — {name}'
+        empty: No crash reports or server log files were found for this server yet.
       messages:
         created: Created server '{name}'.
         imported: Imported server '{name}'.
         saved: Saved configuration for '{name}'.
+        renamed: Renamed server to '{name}'.
+        restarting: Restarting server '{name}'...
         script_exported: 'Generated start script: {path}'
+        diagnostics_exported: 'Exported diagnostics bundle: {path}'
         address_copied: 'Copied server address: {address}'
         started: Starting server '{name}'...
         ready: Server is online and ready at {address}!

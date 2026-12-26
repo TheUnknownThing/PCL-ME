@@ -76,7 +76,8 @@ internal sealed partial class LauncherViewModel
             if (initializeAllSurfaces)
             {
                 InitializeToolsTestSurface();
-                InitializeToolsServerSurface();
+                InitializeToolsServerSurface(
+                    activateSurface: _currentRoute is { Page: LauncherFrontendPageKey.Tools, Subpage: LauncherFrontendSubpageKey.ToolsServer });
                 RefreshHelpTopics();
                 RefreshHelpDetailSurface();
             }
@@ -107,7 +108,10 @@ internal sealed partial class LauncherViewModel
 
     private void ReloadToolsComposition()
     {
-        ApplyToolsComposition(FrontendToolsCompositionService.Compose(_launcherActionService.RuntimePaths, _i18n));
+        ApplyToolsComposition(FrontendToolsCompositionService.Compose(
+            _launcherActionService.RuntimePaths,
+            _i18n,
+            forceShowHiddenItems: _showHiddenItemsOverride));
     }
 
     private void ReloadActiveToolsSurface()
@@ -117,7 +121,8 @@ internal sealed partial class LauncherViewModel
                 _launcherActionService.RuntimePaths,
                 _i18n,
                 _toolsComposition,
-                _currentRoute.Subpage),
+                _currentRoute.Subpage,
+                forceShowHiddenItems: _showHiddenItemsOverride),
             initializeAllSurfaces: false);
     }
 
@@ -218,9 +223,19 @@ internal sealed partial class LauncherViewModel
         };
     }
 
+    private void RefreshVisibleToolboxActions(IReadOnlyList<FrontendToolboxActionDefinition>? definitions = null)
+    {
+        var source = definitions ?? _toolsComposition.Test.ToolboxActions;
+        var showToolsServer = IsToolsServerVisible;
+        ReplaceItems(
+            ToolboxActions,
+            source.Where(action => showToolsServer || !string.Equals(action.ActionKey, "quick-server", StringComparison.Ordinal))
+                  .Select(CreateToolboxAction));
+    }
+
     private void RefreshToolsTestLocalization()
     {
-        ReplaceItems(ToolboxActions, _toolsComposition.Test.ToolboxActions.Select(CreateToolboxAction));
+        RefreshVisibleToolboxActions();
         RaisePropertyChanged(nameof(ToolsTestToolboxCardHeader));
         RaisePropertyChanged(nameof(ToolsTestCustomDownloadCardHeader));
         RaisePropertyChanged(nameof(ToolsTestCustomDownloadDescription));

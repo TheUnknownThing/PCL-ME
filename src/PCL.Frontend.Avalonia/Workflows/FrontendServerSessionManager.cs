@@ -13,11 +13,13 @@ internal sealed class FrontendServerSessionManager : IDisposable
 
     private readonly object _syncRoot = new();
     private readonly List<string> _logLines = [];
-    private Process? _process;
+    private ActiveProcessRun? _activeRun;
     private StreamWriter? _standardInput;
     private string? _activeServerId;
     private string? _activeServerName;
     private MinecraftServerProcessState _state = MinecraftServerProcessState.Stopped;
+    private int? _lastExitCode;
+    private string? _lastExitedServerId;
     private bool _stopRequestedByUser;
     private bool _disposed;
 
@@ -84,6 +86,46 @@ internal sealed class FrontendServerSessionManager : IDisposable
         }
     }
 
+    public int? GetLastExitCodeForServer(string? serverId)
+    {
+        if (string.IsNullOrWhiteSpace(serverId))
+        {
+            return null;
+        }
+
+        lock (_syncRoot)
+        {
+            return string.Equals(_lastExitedServerId, serverId, StringComparison.Ordinal)
+                ? _lastExitCode
+                : null;
+        }
+    }
+
+    public IReadOnlyList<string> GetLogLinesSnapshot(string? serverId = null)
+    {
+        lock (_syncRoot)
+        {
+            if (!string.IsNullOrWhiteSpace(serverId) &&
+                !string.Equals(_activeServerId ?? _lastExitedServerId, serverId, StringComparison.Ordinal))
+            {
+                return [];
+            }
+
+            return _logLines.ToArray();
+        }
+    }
+
+    public void UpdateActiveServerName(string serverId, string newServerName)
+    {
+        lock (_syncRoot)
+        {
+            if (string.Equals(_activeServerId, serverId, StringComparison.Ordinal))
+            {
+                _activeServerName = newServerName;
+            }
+        }
+    }
+
     public void SetPreparingState(string serverId, string serverName, string? initialLogMessage = null)
     {
         lock (_syncRoot)
@@ -111,7 +153,7 @@ internal sealed class FrontendServerSessionManager : IDisposable
         var logAdded = false;
         lock (_syncRoot)
         {
-            if (_process is not null)
+            if (_activeRun is not null && !HasProcessExitedSafe(_activeRun.Process))
             {
                 return;
             }
@@ -161,8 +203,6 @@ internal sealed class FrontendServerSessionManager : IDisposable
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(platformAdapter);
 
-        MaterializeStandaloneScript(plan, platformAdapter);
-
         var startInfo = new ProcessStartInfo
         {
             FileName = plan.JavaExecutablePath,
@@ -187,34 +227,49 @@ internal sealed class FrontendServerSessionManager : IDisposable
             StartInfo = startInfo,
             EnableRaisingEvents = true
         };
+        var run = new ActiveProcessRun(serverId, serverName, process);
+        process.Exited += (_, _) => run.ExitedSignal.TrySetResult(true);
 
         lock (_syncRoot)
         {
-            if (_process is not null && !HasProcessExitedSafe(_process))
+            if (_activeRun is not null && !HasProcessExitedSafe(_activeRun.Process))
             {
+                process.Dispose();
                 throw new InvalidOperationException("Another local server session is already running.");
             }
 
             _activeServerId = serverId;
             _activeServerName = serverName;
+            _lastExitCode = null;
+            _lastExitedServerId = serverId;
             _stopRequestedByUser = false;
             _state = MinecraftServerProcessState.Starting;
 
-            if (!process.Start())
+            try
+            {
+                if (!process.Start())
+                {
+                    _state = MinecraftServerProcessState.Faulted;
+                    process.Dispose();
+                    throw new InvalidOperationException("The operating system did not start the Java server process.");
+                }
+            }
+            catch
             {
                 _state = MinecraftServerProcessState.Faulted;
-                throw new InvalidOperationException("The operating system did not start the Java server process.");
+                process.Dispose();
+                throw;
             }
 
-            _process = process;
+            _activeRun = run;
             _standardInput = process.StandardInput;
             _standardInput.AutoFlush = true;
             AppendLogLine_NoLock($"[PCL-ME] Starting '{serverName}' ({plan.JavaExecutablePath} {string.Join(' ', plan.Arguments)})");
-        }
 
-        process.Exited += (_, _) => HandleProcessExited(process);
-        _ = Task.Run(() => PumpReaderAsync(process, process.StandardOutput, isError: false));
-        _ = Task.Run(() => PumpReaderAsync(process, process.StandardError, isError: true));
+            var stdoutTask = Task.Run(() => PumpReaderAsync(run, process.StandardOutput, isError: false));
+            var stderrTask = Task.Run(() => PumpReaderAsync(run, process.StandardError, isError: true));
+            run.CompletionTask = SuperviseProcessRunAsync(run, stdoutTask, stderrTask);
+        }
 
         LogUpdated?.Invoke();
         StateChanged?.Invoke();
@@ -231,7 +286,7 @@ internal sealed class FrontendServerSessionManager : IDisposable
         StreamWriter? writer;
         lock (_syncRoot)
         {
-            if (_process is null || HasProcessExitedSafe(_process) || _standardInput is null)
+            if (_activeRun is null || HasProcessExitedSafe(_activeRun.Process) || _standardInput is null)
             {
                 return false;
             }
@@ -263,25 +318,51 @@ internal sealed class FrontendServerSessionManager : IDisposable
 
     public async Task StopAsync(TimeSpan gracefulTimeout)
     {
-        Process? process;
+        ActiveProcessRun? run;
         StreamWriter? writer;
+        var transitionedIdleWithoutProcess = false;
+
         lock (_syncRoot)
         {
-            process = _process;
+            run = _activeRun;
             writer = _standardInput;
-            if (process is null || HasProcessExitedSafe(process))
+            if (run is null)
             {
-                _process = null;
-                _standardInput = null;
-                _state = MinecraftServerProcessState.Stopped;
-                _activeServerId = null;
-                _activeServerName = null;
-                return;
+                if (_state != MinecraftServerProcessState.Stopped || _activeServerId is not null || _activeServerName is not null)
+                {
+                    _state = MinecraftServerProcessState.Stopped;
+                    _activeServerId = null;
+                    _activeServerName = null;
+                    transitionedIdleWithoutProcess = true;
+                }
+            }
+            else if (HasProcessExitedSafe(run.Process))
+            {
+                _stopRequestedByUser = true;
+            }
+            else
+            {
+                _stopRequestedByUser = true;
+                _state = MinecraftServerProcessState.Stopping;
+                AppendLogLine_NoLock("[PCL-ME] Sending 'stop' to server...");
+            }
+        }
+
+        if (run is null)
+        {
+            if (transitionedIdleWithoutProcess)
+            {
+                StateChanged?.Invoke();
             }
 
-            _stopRequestedByUser = true;
-            _state = MinecraftServerProcessState.Stopping;
-            AppendLogLine_NoLock("[PCL-ME] Sending 'stop' to server...");
+            return;
+        }
+
+        if (HasProcessExitedSafe(run.Process))
+        {
+            await run.CompletionTask.ConfigureAwait(false);
+            FinalizeProcessRun(run);
+            return;
         }
 
         LogUpdated?.Invoke();
@@ -303,40 +384,61 @@ internal sealed class FrontendServerSessionManager : IDisposable
         try
         {
             using var cts = new CancellationTokenSource(gracefulTimeout);
-            await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+            await run.Process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            ForceKillProcess(process);
+            ForceKillProcess(run.Process);
+            WaitForKilledProcessExitSafe(run.Process);
         }
         catch
         {
-            ForceKillProcess(process);
+            ForceKillProcess(run.Process);
+            WaitForKilledProcessExitSafe(run.Process);
         }
+
+        await run.CompletionTask.ConfigureAwait(false);
+        FinalizeProcessRun(run);
     }
 
     public void ForceStop()
     {
-        Process? process;
+        ActiveProcessRun? run;
+        var transitionedIdleWithoutProcess = false;
         lock (_syncRoot)
         {
-            process = _process;
-            if (process is null)
+            run = _activeRun;
+            if (run is null)
             {
-                _state = MinecraftServerProcessState.Stopped;
-                _activeServerId = null;
-                _activeServerName = null;
-                return;
+                if (_state != MinecraftServerProcessState.Stopped || _activeServerId is not null || _activeServerName is not null)
+                {
+                    _state = MinecraftServerProcessState.Stopped;
+                    _activeServerId = null;
+                    _activeServerName = null;
+                    transitionedIdleWithoutProcess = true;
+                }
+            }
+            else
+            {
+                _stopRequestedByUser = true;
+                _state = MinecraftServerProcessState.Stopping;
+                AppendLogLine_NoLock("[PCL-ME] Force stopping server process...");
+            }
+        }
+
+        if (run is null)
+        {
+            if (transitionedIdleWithoutProcess)
+            {
+                StateChanged?.Invoke();
             }
 
-            _stopRequestedByUser = true;
-            _state = MinecraftServerProcessState.Stopping;
-            AppendLogLine_NoLock("[PCL-ME] Force stopping server process...");
+            return;
         }
 
         LogUpdated?.Invoke();
         StateChanged?.Invoke();
-        ForceKillProcess(process);
+        ForceKillProcess(run.Process);
     }
 
     public void ClearLogs()
@@ -424,16 +526,16 @@ internal sealed class FrontendServerSessionManager : IDisposable
         }
 
         _disposed = true;
-        Process? process;
+        ActiveProcessRun? run;
         StreamWriter? writer;
         lock (_syncRoot)
         {
-            process = _process;
+            run = _activeRun;
             writer = _standardInput;
             _stopRequestedByUser = true;
         }
 
-        if (process is not null && !HasProcessExitedSafe(process))
+        if (run is not null && !HasProcessExitedSafe(run.Process))
         {
             try
             {
@@ -446,19 +548,56 @@ internal sealed class FrontendServerSessionManager : IDisposable
 
             try
             {
-                if (!process.WaitForExit(3500))
+                if (!run.Process.WaitForExit(3500))
                 {
-                    ForceKillProcess(process);
+                    ForceKillProcess(run.Process);
                 }
             }
             catch
             {
-                ForceKillProcess(process);
+                ForceKillProcess(run.Process);
             }
+        }
+
+        if (run is not null)
+        {
+            FinalizeProcessRun(run);
         }
     }
 
-    private async Task PumpReaderAsync(Process ownerProcess, StreamReader reader, bool isError)
+    private async Task SuperviseProcessRunAsync(ActiveProcessRun run, Task stdoutTask, Task stderrTask)
+    {
+        try
+        {
+            await Task.WhenAny(run.ExitedSignal.Task, SafeWaitForExitAsync(run.Process)).ConfigureAwait(false);
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            await Task.WhenAny(Task.WhenAll(stdoutTask, stderrTask), Task.Delay(TimeSpan.FromSeconds(3))).ConfigureAwait(false);
+        }
+        catch
+        {
+        }
+
+        FinalizeProcessRun(run);
+    }
+
+    private static async Task SafeWaitForExitAsync(Process process)
+    {
+        try
+        {
+            await process.WaitForExitAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task PumpReaderAsync(ActiveProcessRun ownerRun, StreamReader reader, bool isError)
     {
         try
         {
@@ -469,7 +608,7 @@ internal sealed class FrontendServerSessionManager : IDisposable
 
                 lock (_syncRoot)
                 {
-                    if (!ReferenceEquals(_process, ownerProcess))
+                    if (!ReferenceEquals(_activeRun, ownerRun))
                     {
                         return;
                     }
@@ -500,55 +639,68 @@ internal sealed class FrontendServerSessionManager : IDisposable
         }
     }
 
-    private void HandleProcessExited(Process exitedProcess)
+    private void FinalizeProcessRun(ActiveProcessRun run)
     {
+        if (Interlocked.Exchange(ref run.Finalized, 1) != 0)
+        {
+            return;
+        }
+
         var exitCode = 0;
         try
         {
-            exitCode = exitedProcess.ExitCode;
+            if (HasProcessExitedSafe(run.Process))
+            {
+                exitCode = run.Process.ExitCode;
+            }
         }
         catch
         {
         }
 
         bool wasUserStop;
+        var stateUpdated = false;
         lock (_syncRoot)
         {
-            if (!ReferenceEquals(_process, exitedProcess))
-            {
-                return;
-            }
-
             wasUserStop = _stopRequestedByUser;
-            _process = null;
-            _standardInput = null;
-            var faulted = !wasUserStop && exitCode != 0;
-            _state = faulted ? MinecraftServerProcessState.Faulted : MinecraftServerProcessState.Stopped;
-            if (!faulted)
+            if (ReferenceEquals(_activeRun, run))
             {
-                _activeServerId = null;
-                _activeServerName = null;
-            }
+                _lastExitedServerId = run.ServerId;
+                _lastExitCode = wasUserStop ? 0 : exitCode;
+                _activeRun = null;
+                _standardInput = null;
+                var faulted = !wasUserStop && exitCode != 0;
+                _state = faulted ? MinecraftServerProcessState.Faulted : MinecraftServerProcessState.Stopped;
+                if (!faulted)
+                {
+                    _activeServerId = null;
+                    _activeServerName = null;
+                }
 
-            AppendLogLine_NoLock($"[PCL-ME] Server process exited (code {exitCode}).");
+                AppendLogLine_NoLock($"[PCL-ME] Server process exited (code {exitCode}).");
+                stateUpdated = true;
+            }
         }
 
         try
         {
-            exitedProcess.Dispose();
+            run.Process.Dispose();
         }
         catch
         {
         }
 
-        LogUpdated?.Invoke();
-        StateChanged?.Invoke();
-        ProcessExited?.Invoke(exitCode, wasUserStop);
+        if (stateUpdated)
+        {
+            LogUpdated?.Invoke();
+            StateChanged?.Invoke();
+            ProcessExited?.Invoke(exitCode, wasUserStop);
+        }
     }
 
     private void EnsureNotRunning_NoLock()
     {
-        if (_process is not null && !HasProcessExitedSafe(_process))
+        if (_activeRun is not null && !HasProcessExitedSafe(_activeRun.Process))
         {
             throw new InvalidOperationException("Another local server session is already running.");
         }
@@ -578,6 +730,17 @@ internal sealed class FrontendServerSessionManager : IDisposable
         }
     }
 
+    private static void WaitForKilledProcessExitSafe(Process process)
+    {
+        try
+        {
+            process.WaitForExit(2000);
+        }
+        catch
+        {
+        }
+    }
+
     private static bool HasProcessExitedSafe(Process process)
     {
         try
@@ -588,5 +751,15 @@ internal sealed class FrontendServerSessionManager : IDisposable
         {
             return true;
         }
+    }
+
+    private sealed class ActiveProcessRun(string serverId, string serverName, Process process)
+    {
+        public string ServerId { get; } = serverId;
+        public string ServerName { get; } = serverName;
+        public Process Process { get; } = process;
+        public TaskCompletionSource<bool> ExitedSignal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task CompletionTask { get; set; } = Task.CompletedTask;
+        public int Finalized;
     }
 }

@@ -142,6 +142,13 @@
                   Command="{Binding ToggleToolsServerRunStateCommand}"
                   Text="{Binding ToolsServerPrimaryActionButtonText}" />
               <ui:PclButton
+                  x:Name="RestartLocalServerButton"
+                  Height="35"
+                  MinWidth="104"
+                  Margin="0,0,10,8"
+                  Command="{Binding RestartToolsServerCommand}"
+                  Text="{Binding ToolsServerRestartButtonText}" />
+              <ui:PclButton
                   x:Name="JoinLocalServerWithClientButton"
                   Height="35"
                   MinWidth="136"
@@ -162,6 +169,20 @@
                   Margin="0,0,10,8"
                   Command="{Binding OpenToolsServerFolderCommand}"
                   Text="{Binding ToolsServerOpenFolderButtonText}" />
+              <ui:PclButton
+                  x:Name="OpenLocalServerWorldFolderButton"
+                  Height="35"
+                  MinWidth="104"
+                  Margin="0,0,10,8"
+                  Command="{Binding OpenToolsServerWorldFolderCommand}"
+                  Text="{Binding ToolsServerOpenWorldButtonText}" />
+              <ui:PclButton
+                  x:Name="RenameLocalServerButton"
+                  Height="35"
+                  MinWidth="96"
+                  Margin="0,0,10,8"
+                  Command="{Binding RenameToolsServerCommand}"
+                  Text="{Binding ToolsServerRenameButtonText}" />
               <ui:PclButton
                   x:Name="ExportLocalServerScriptButton"
                   Height="35"
@@ -190,6 +211,34 @@
           ContentMargin="25,40,25,18">
         <ui:PclCard.CardContent>
           <StackPanel Spacing="10">
+            <Border
+                x:Name="ServerDiagnosticsBanner"
+                IsVisible="{Binding ShowToolsServerDiagnosticsBanner}"
+                Padding="12,8"
+                Background="{DynamicResource ColorBrush8}"
+                BorderBrush="{DynamicResource ColorBrushRedLight}"
+                BorderThickness="1"
+                CornerRadius="4">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock
+                    x:Name="ServerDiagnosticsBannerText"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource ColorBrushRedLight}"
+                    FontSize="12.5"
+                    FontWeight="SemiBold"
+                    Text="{Binding ToolsServerDiagnosticsHeadlineText}"
+                    TextWrapping="Wrap" />
+                <ui:PclButton
+                    x:Name="BannerViewServerDiagnosticsButton"
+                    Grid.Column="1"
+                    Height="30"
+                    MinWidth="110"
+                    VerticalAlignment="Center"
+                    Command="{Binding ViewToolsServerDiagnosticsCommand}"
+                    Text="{Binding ToolsServerViewDiagnosticsButtonText}" />
+              </Grid>
+            </Border>
+
             <Border Classes="server-console-surface">
               <TextBox
                   x:Name="ServerLiveLogConsole"
@@ -230,6 +279,22 @@
                   Command="{Binding ClearToolsServerConsoleCommand}"
                   Text="{Binding ToolsServerConsoleClearButtonText}" />
             </Grid>
+
+            <WrapPanel>
+              <ui:PclButton
+                  x:Name="ViewServerDiagnosticsButton"
+                  Height="32"
+                  MinWidth="128"
+                  Margin="0,0,10,0"
+                  Command="{Binding ViewToolsServerDiagnosticsCommand}"
+                  Text="{Binding ToolsServerViewDiagnosticsButtonText}" />
+              <ui:PclButton
+                  x:Name="ExportServerDiagnosticsButton"
+                  Height="32"
+                  MinWidth="148"
+                  Command="{Binding ExportToolsServerDiagnosticsCommand}"
+                  Text="{Binding ToolsServerExportDiagnosticsButtonText}" />
+            </WrapPanel>
           </StackPanel>
         </ui:PclCard.CardContent>
       </ui:PclCard>
@@ -244,7 +309,7 @@
           ContentMargin="25,40,25,18">
         <ui:PclCard.CardContent>
           <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="32,10,32,10,32,10,32,10,32">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="32,10,32,10,32,10,32,10,32,10,32">
               <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsJavaLabel}" />
               <ComboBox
                   x:Name="EditServerJavaComboBox"
@@ -278,11 +343,14 @@
                     SelectedIndex="{Binding SelectedToolsServerEditDifficultyIndex}" />
               </Grid>
 
-              <TextBlock Grid.Row="6" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsMotdLabel}" />
-              <TextBox x:Name="EditServerMotdTextBox" Grid.Row="6" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerEditMotd}" />
+              <TextBlock Grid.Row="6" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsLevelNameLabel}" />
+              <TextBox x:Name="EditServerLevelNameTextBox" Grid.Row="6" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerEditLevelName}" />
 
-              <TextBlock Grid.Row="8" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsJvmArgsLabel}" />
-              <TextBox x:Name="EditServerCustomJvmTextBox" Grid.Row="8" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerEditCustomJvmArgs}" />
+              <TextBlock Grid.Row="8" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsMotdLabel}" />
+              <TextBox x:Name="EditServerMotdTextBox" Grid.Row="8" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerEditMotd}" />
+
+              <TextBlock Grid.Row="10" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerSettingsJvmArgsLabel}" />
+              <TextBox x:Name="EditServerCustomJvmTextBox" Grid.Row="10" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerEditCustomJvmArgs}" />
             </Grid>
 
             <WrapPanel Margin="0,2,0,0">
@@ -324,7 +392,7 @@
                 Text="{Binding ToolsServerCreateDescription}"
                 TextWrapping="Wrap" />
 
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="30,10,32,10,30">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="30,10,32,10,30,10,30">
               <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerCreateNameLabel}" />
               <TextBox x:Name="CreateServerNameTextBox" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerCreateName}" />
 
@@ -350,6 +418,9 @@
                 <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,12,0" Text="{Binding ToolsServerCreateMemoryLabel}" />
                 <TextBox x:Name="CreateServerMemoryTextBox" Grid.Column="3" Height="28" Padding="8,4" Text="{Binding ToolsServerCreateMemoryMbText}" />
               </Grid>
+
+              <TextBlock Grid.Row="6" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" FontSize="13.5" Margin="0,0,22,0" Text="{Binding ToolsServerCreateLevelNameLabel}" />
+              <TextBox x:Name="CreateServerLevelNameTextBox" Grid.Row="6" Grid.Column="1" Height="28" Padding="8,4" Text="{Binding ToolsServerCreateLevelName}" />
             </Grid>
 
             <WrapPanel Margin="0,2,0,0">
