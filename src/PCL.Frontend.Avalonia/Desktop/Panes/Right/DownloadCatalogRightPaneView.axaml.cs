@@ -214,8 +214,14 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
             }
 
             // Loader categories behave as an accordion: expanding one folds the
-            // previously expanded collapsible category. Static sections stay open.
-            CollapseOtherExpandedSections(expandedSection);
+            // previously expanded collapsible category. Static sections stay open,
+            // and search matches all expand together without clobbering each other's
+            // pre-search expansion state.
+            if (expandedSection.CanCollapse
+                && string.IsNullOrWhiteSpace(_observedLauncher?.DownloadCatalogSearchQuery))
+            {
+                CollapseOtherExpandedSections(expandedSection);
+            }
         }
 
         if (e.PropertyName is nameof(DownloadCatalogSectionViewModel.IsExpanded)
@@ -354,7 +360,7 @@ internal sealed partial class DownloadCatalogRightPaneView : UserControl
     {
         return _sectionListHost.GetVisualDescendants()
             .OfType<PCL.UI.Controls.PclCard>()
-            .FirstOrDefault(card => ReferenceEquals(card.DataContext, section));
+            .FirstOrDefault(card => card.IsVisible && ReferenceEquals(card.DataContext, section));
     }
 
     private void ResetDiveInScrollRestore()

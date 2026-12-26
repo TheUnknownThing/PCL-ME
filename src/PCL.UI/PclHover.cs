@@ -55,6 +55,12 @@ public static class PclHover
             OnPointerMoved,
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
+        InputElement.PointerPressedEvent.AddClassHandler(
+            typeof(TopLevel),
+            OnPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        StyledElement.DataContextProperty.Changed.AddClassHandler<StyledElement>(OnDataContextChanged);
         ScrollViewer.ScrollChangedEvent.AddClassHandler(
             typeof(ScrollViewer),
             OnScrollChanged,
@@ -103,6 +109,19 @@ public static class PclHover
         }
 
         ActualHovered.Remove(element);
+        if (!element.IsAttachedToVisualTree()
+            || !element.IsEffectivelyVisible
+            || !element.IsEffectivelyEnabled)
+        {
+            ClearLogicalHover(element);
+            if (element is TopLevel)
+            {
+                ResyncToActual();
+            }
+
+            return;
+        }
+
         SetPointerOverPseudoClass(element, LogicalHovered.Contains(element));
 
         if (element is TopLevel)
@@ -116,6 +135,28 @@ public static class PclHover
         if (sender is TopLevel)
         {
             ResyncToActual();
+        }
+    }
+
+    private static void OnPointerPressed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TopLevel)
+        {
+            ResyncToActual();
+        }
+    }
+
+    private static void OnDataContextChanged(StyledElement element, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (LogicalHovered.Count == 0 || element is not InputElement input || !LogicalHovered.Contains(input))
+        {
+            return;
+        }
+
+        if (LogicalContexts.TryGetValue(input, out var context)
+            && !Equals(context, input.DataContext))
+        {
+            ClearLogicalHover(input);
         }
     }
 
@@ -133,7 +174,10 @@ public static class PclHover
         var next = new HashSet<InputElement>();
         foreach (var element in ActualHovered)
         {
-            if (element.IsAttachedToVisualTree() && element.IsPointerOver)
+            if (element.IsAttachedToVisualTree()
+                && element.IsEffectivelyVisible
+                && element.IsEffectivelyEnabled
+                && element.IsPointerOver)
             {
                 next.Add(element);
             }
@@ -186,7 +230,10 @@ public static class PclHover
         {
             var contextChanged = LogicalContexts.TryGetValue(element, out var context)
                 && !Equals(context, element.DataContext);
-            if (element.IsAttachedToVisualTree() && !contextChanged)
+            if (element.IsAttachedToVisualTree()
+                && element.IsEffectivelyVisible
+                && element.IsEffectivelyEnabled
+                && !contextChanged)
             {
                 continue;
             }
@@ -202,11 +249,20 @@ public static class PclHover
 
         foreach (var element in cleared)
         {
-            LogicalHovered.Remove(element);
-            LogicalContexts.Remove(element);
-            SetPointerOverPseudoClass(element, false);
-            NotifyListeners(element);
+            ClearLogicalHover(element);
         }
+    }
+
+    private static void ClearLogicalHover(InputElement element)
+    {
+        if (!LogicalHovered.Remove(element))
+        {
+            return;
+        }
+
+        LogicalContexts.Remove(element);
+        SetPointerOverPseudoClass(element, false);
+        NotifyListeners(element);
     }
 
     private static void SetPointerOverPseudoClass(StyledElement element, bool value)

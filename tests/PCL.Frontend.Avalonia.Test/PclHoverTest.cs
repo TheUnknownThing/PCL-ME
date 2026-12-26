@@ -307,4 +307,170 @@ public sealed class PclHoverTest
             await Task.Yield();
         });
     }
+    [TestMethod]
+    public async Task ClickingAfterScrolling_TransfersHoverBeforePressHandling()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            var buttons = Enumerable.Range(0, 30).Select(index => new PclOutlineButton
+            {
+                Text = $"Item {index}",
+                Height = 40,
+                Width = 180,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 8)
+            }).ToArray();
+            var panel = new StackPanel();
+            foreach (var button in buttons)
+            {
+                panel.Children.Add(button);
+            }
+
+            var scroll = new ScrollViewer { Content = panel };
+            var window = new Window { Width = 400, Height = 300, Content = scroll };
+            try
+            {
+                window.Show();
+                Tick();
+                Point PointFor(int index) =>
+                    buttons[index].TranslatePoint(new Point(80, 20), window)!.Value;
+                int LogicalIndex() => Array.FindIndex(buttons, button => PclHover.IsHovered(button));
+                int PseudoIndex() => Array.FindIndex(
+                    buttons,
+                    button => ((IPseudoClasses)button.Classes).Contains(":pointerover"));
+
+                var pointer = PointFor(3);
+                window.MouseMove(pointer);
+                Tick();
+                Assert.AreEqual(3, LogicalIndex());
+
+                window.MouseWheel(pointer, new Vector(0, -4));
+                Tick();
+                Assert.AreEqual(3, LogicalIndex(), "Scrolling must keep hover frozen before the click.");
+
+                var indexUnderPointer = Array.FindIndex(buttons, button =>
+                {
+                    var top = button.TranslatePoint(default, window)!.Value.Y;
+                    return pointer.Y >= top && pointer.Y < top + button.Bounds.Height;
+                });
+                Assert.AreNotEqual(3, indexUnderPointer, "The wheel should place a different item under the pointer.");
+
+                window.MouseDown(pointer, MouseButton.Left, RawInputModifiers.None);
+                Tick();
+                Assert.AreEqual(indexUnderPointer, LogicalIndex(),
+                    "Pressing without prior pointer movement must transfer hover to the pressed item.");
+                Assert.AreEqual(indexUnderPointer, PseudoIndex());
+                window.MouseUp(pointer, MouseButton.Left, RawInputModifiers.None);
+                Tick();
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            await Task.Yield();
+        });
+    }
+
+    [TestMethod]
+    public async Task DisabledHiddenOrDetachedHover_ClearsWithoutWaitingForPointerMove()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            var buttons = Enumerable.Range(0, 3).Select(index => new PclOutlineButton
+            {
+                Text = $"Item {index}",
+                Height = 40,
+                Width = 180,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 8)
+            }).ToArray();
+            var panel = new StackPanel();
+            foreach (var button in buttons)
+            {
+                panel.Children.Add(button);
+            }
+
+            var window = new Window { Width = 400, Height = 300, Content = panel };
+            try
+            {
+                window.Show();
+                Tick();
+                Point PointFor(int index) =>
+                    buttons[index].TranslatePoint(new Point(80, 20), window)!.Value;
+                void AssertCleared(int index, string reason)
+                {
+                    Assert.IsFalse(PclHover.IsHovered(buttons[index]), reason);
+                    Assert.IsFalse(((IPseudoClasses)buttons[index].Classes).Contains(":pointerover"), reason);
+                }
+
+                window.MouseMove(PointFor(0));
+                Tick();
+                Assert.IsTrue(PclHover.IsHovered(buttons[0]));
+                buttons[0].IsEnabled = false;
+                Tick();
+                AssertCleared(0, "A disabled control must not retain hover state.");
+
+                buttons[0].IsEnabled = true;
+                Tick();
+                window.MouseMove(PointFor(1));
+                Tick();
+                Assert.IsTrue(PclHover.IsHovered(buttons[1]));
+                buttons[1].IsVisible = false;
+                Tick();
+                AssertCleared(1, "A hidden control must not retain hover state.");
+
+                window.MouseMove(PointFor(2));
+                Tick();
+                Assert.IsTrue(PclHover.IsHovered(buttons[2]));
+                panel.Children.Remove(buttons[2]);
+                Tick();
+                AssertCleared(2, "A detached control must not retain hover state.");
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            await Task.Yield();
+        });
+    }
+
+    [TestMethod]
+    public async Task ChangingDataContextWithoutScrolling_ClearsFrozenHover()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            var button = new PclOutlineButton
+            {
+                Text = "Item",
+                DataContext = new object(),
+                Height = 40,
+                Width = 180,
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            var window = new Window { Width = 400, Height = 300, Content = button };
+            try
+            {
+                window.Show();
+                Tick();
+                window.MouseMove(button.TranslatePoint(new Point(80, 20), window)!.Value);
+                Tick();
+                Assert.IsTrue(PclHover.IsHovered(button));
+
+                button.DataContext = new object();
+                Tick();
+                Assert.IsFalse(PclHover.IsHovered(button),
+                    "Replacing a hovered container's data context without scrolling must clear frozen hover.");
+                Assert.IsFalse(((IPseudoClasses)button.Classes).Contains(":pointerover"));
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            await Task.Yield();
+        });
+    }
+
 }

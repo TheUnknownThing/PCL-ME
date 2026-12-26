@@ -419,6 +419,70 @@ public sealed class FrontendVersionSearchTest
     }
 
     [TestMethod]
+    public async Task LoaderCatalog_SearchDoesNotClobberPreSearchExpandedGroup()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            await using var fixture = new ProfileFixture();
+            var launcher = fixture.Launcher;
+            PrepareCatalogContent(launcher);
+
+            var first = new DownloadCatalogSectionViewModel(
+                "1.12.2",
+                [CreateEntry("Matching first entry", "Stable")],
+                isCollapsible: true,
+                isExpanded: false);
+            var second = new DownloadCatalogSectionViewModel(
+                "1.7.10",
+                [CreateEntry("Matching second entry", "Stable")],
+                isCollapsible: true,
+                isExpanded: false);
+            launcher.DownloadCatalogSections.Add(first);
+            launcher.DownloadCatalogSections.Add(second);
+
+            var view = new DownloadCatalogRightPaneView { DataContext = launcher };
+            var window = new Window { Width = 700, Height = 450, Content = view };
+            try
+            {
+                window.Show();
+                Tick();
+                var sectionList = view.FindControl<ItemsControl>("SectionListHost")!;
+                var revealDeadline = DateTime.UtcNow.AddSeconds(3);
+                while (!sectionList.IsVisible && DateTime.UtcNow < revealDeadline)
+                {
+                    Tick();
+                    await Task.Delay(16);
+                }
+
+                PclCard CardFor(DownloadCatalogSectionViewModel section) => view.GetVisualDescendants().OfType<PclCard>()
+                    .Single(card => ReferenceEquals(card.DataContext, section));
+
+                ClickHeader(CardFor(second));
+                await Advance(150);
+                Assert.IsTrue(second.IsExpanded);
+                Assert.IsFalse(first.IsExpanded);
+
+                launcher.DownloadCatalogSearchQuery = "Matching";
+                Tick();
+                Assert.IsTrue(first.IsExpanded, "Search matches must expand together.");
+                Assert.IsTrue(second.IsExpanded, "Search must not fold another matching group through the accordion.");
+                Assert.IsFalse(first.CanCollapse);
+                Assert.IsFalse(second.CanCollapse);
+
+                launcher.DownloadCatalogSearchQuery = string.Empty;
+                Tick();
+                Assert.IsFalse(first.IsExpanded, "Clearing search must restore the originally collapsed group.");
+                Assert.IsTrue(second.IsExpanded,
+                    "Clearing search must restore the group that was expanded before searching, even when listed later.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public async Task LoaderCatalog_DrillInHidesTheSectionListBeforeTheDescriptionCard()
     {
         await FrontendMotionTest.RunAsync(async () =>
