@@ -408,7 +408,9 @@ internal sealed partial class LauncherViewModel
             }
 
             _launcherActionService.PersistLocalValue("LaunchInstanceSelect", newName);
+            ClearOptimisticLaunchInstanceName(raiseProperties: false);
             ReloadInstanceComposition();
+            RefreshLaunchState();
             AddActivity(
                 activityTitle,
                 SD("instance.overview.messages.rename_completed", ("old_name", oldName), ("new_name", newName)));

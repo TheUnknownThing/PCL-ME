@@ -146,6 +146,7 @@ internal sealed partial class LauncherViewModel
         int refreshVersion,
         bool suppressInstanceSelectionSurfaceRefresh)
     {
+        var dispatcher = Dispatcher.UIThread;
         try
         {
             await Task.Yield();
@@ -162,7 +163,7 @@ internal sealed partial class LauncherViewModel
                 return;
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 if (refreshVersion != Volatile.Read(ref _instanceSelectionRefreshVersion))
                 {
@@ -214,7 +215,7 @@ internal sealed partial class LauncherViewModel
                 return;
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 SetInstanceResourceLoading(false);
                 AddFailureActivity(LT("shell.instance_select.activities.refresh_failure"), ex.Message);

@@ -111,6 +111,7 @@ internal sealed partial class LauncherViewModel
         }
 
         SyncSelectedServerInstanceFromComposition();
+        RaiseLaunchInstanceDisplayProperties();
     }
 
     private void ReloadInstanceComposition(bool reloadDependentCompositions = true, bool initializeAllSurfaces = true)

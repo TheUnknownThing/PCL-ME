@@ -503,10 +503,11 @@ internal sealed partial class LauncherViewModel
 
     private async Task WarmPortableJavaSearchAsync()
     {
+        var dispatcher = Dispatcher.UIThread;
         try
         {
             await FrontendJavaInventoryService.WarmPortableJavaScanCacheAsync();
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 if (_currentRoute.Page == LauncherFrontendPageKey.Setup
                     && _currentRoute.Subpage == LauncherFrontendSubpageKey.SetupJava)

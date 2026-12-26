@@ -674,11 +674,12 @@ internal sealed partial class LauncherViewModel
             return _serverSessionManager;
         }
 
+        var dispatcher = Dispatcher.UIThread;
         var manager = new FrontendServerSessionManager();
-        manager.StateChanged += () => Dispatcher.UIThread.Post(RaiseToolsServerStateProperties);
-        manager.LogUpdated += () => Dispatcher.UIThread.Post(() => RaisePropertyChanged(nameof(ToolsServerConsoleText)));
-        manager.SignalDetected += (signal, _) => Dispatcher.UIThread.Post(() => HandleToolsServerLogSignal(signal));
-        manager.ProcessExited += (exitCode, wasUserStop) => Dispatcher.UIThread.Post(() =>
+        manager.StateChanged += () => dispatcher.Post(RaiseToolsServerStateProperties);
+        manager.LogUpdated += () => dispatcher.Post(() => RaisePropertyChanged(nameof(ToolsServerConsoleText)));
+        manager.SignalDetected += (signal, _) => dispatcher.Post(() => HandleToolsServerLogSignal(signal));
+        manager.ProcessExited += (exitCode, wasUserStop) => dispatcher.Post(() =>
         {
             if (wasUserStop || exitCode == 0)
             {
@@ -752,6 +753,7 @@ internal sealed partial class LauncherViewModel
 
     private async Task RefreshToolsServerVersionCatalogAsync(string? preferredVersion, bool forceRefresh)
     {
+        var dispatcher = Dispatcher.UIThread;
         try
         {
             var currentSelectedVersion = SelectedCreateMinecraftVersion;
@@ -759,7 +761,7 @@ internal sealed partial class LauncherViewModel
                 SelectedDownloadSourceIndex,
                 preferredVersion,
                 forceRefresh);
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 if (_currentRoute is not { Page: LauncherFrontendPageKey.Download, Subpage: LauncherFrontendSubpageKey.DownloadServer })
                 {
