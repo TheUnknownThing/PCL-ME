@@ -23,7 +23,6 @@ public sealed partial class PclSidebarButton : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclSidebarButton, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
 
@@ -44,17 +43,15 @@ public sealed partial class PclSidebarButton : UserControl
             QueueRefreshVisualState();
         };
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -118,23 +115,24 @@ public sealed partial class PclSidebarButton : UserControl
 
     private void RefreshVisualState()
     {
+        var isHovered = PclHover.IsHovered(ButtonHost);
         var idleBrush = GetBrush("ColorBrushSemiTransparent");
         PanBack.Background = IsSelected
-            ? _isHovered
+            ? isHovered
                 ? GetBrush("ColorBrushEntrySelectedHoverBackground")
                 : GetBrush("ColorBrushEntrySelectedBackground")
-            : _isHovered
+            : isHovered
                 ? GetBrush("ColorBrushEntryHoverBackground")
                 : idleBrush;
         PanBack.BorderBrush = IsSelected
             ? GetBrush("ColorBrush6")
-            : _isHovered
+            : isHovered
                 ? GetBrush("ColorBrush7")
                 : idleBrush;
         PanBack.Opacity = _isPressed ? 0.92 : 1.0;
         PanBack.RenderTransform = _isPressed
             ? new ScaleTransform(0.985, 0.985)
-            : _isHovered
+            : isHovered
                 ? new ScaleTransform(1.01, 1.01)
                 : new ScaleTransform(1, 1);
 

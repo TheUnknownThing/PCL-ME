@@ -19,7 +19,6 @@ public sealed partial class PclOutlineButton : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclOutlineButton, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
 
@@ -40,17 +39,15 @@ public sealed partial class PclOutlineButton : UserControl
             RefreshVisualState();
             QueueRefreshVisualState();
         };
-        PointerEntered += (_, _) =>
+        PclHover.Subscribe(this, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(this))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -103,10 +100,11 @@ public sealed partial class PclOutlineButton : UserControl
 
     private void RefreshVisualState()
     {
-        var foreground = _isHovered
+        var isHovered = PclHover.IsHovered(this);
+        var foreground = isHovered
             ? PclTheme.GetBrush("ColorBrush3")
             : PclTheme.GetBrush("ColorBrushGray1");
-        var background = _isHovered
+        var background = isHovered
             ? PclTheme.GetBrush("ColorBrush7")
             : PclTheme.GetBrush("ColorBrushHalfWhite");
 

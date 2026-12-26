@@ -17,7 +17,6 @@ public sealed partial class PclExtraButton : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclExtraButton, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
 
@@ -38,17 +37,15 @@ public sealed partial class PclExtraButton : UserControl
             QueueRefreshVisualState();
         };
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -95,13 +92,14 @@ public sealed partial class PclExtraButton : UserControl
 
     private void RefreshVisualState()
     {
-        PanColor.Background = _isHovered
+        var isHovered = PclHover.IsHovered(ButtonHost);
+        PanColor.Background = isHovered
             ? PclTheme.GetBrush("ColorBrush4")
             : PclTheme.GetBrush("ColorBrush3");
         PanColor.Opacity = _isPressed ? 0.88 : 1.0;
         PanColor.RenderTransform = _isPressed
             ? new ScaleTransform(0.85, 0.85)
-            : _isHovered
+            : isHovered
                 ? new ScaleTransform(1.02, 1.02)
                 : new ScaleTransform(1, 1);
     }

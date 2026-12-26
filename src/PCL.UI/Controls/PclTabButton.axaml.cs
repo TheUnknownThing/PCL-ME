@@ -27,7 +27,6 @@ public sealed partial class PclTabButton : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclTabButton, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
 
@@ -49,17 +48,15 @@ public sealed partial class PclTabButton : UserControl
         };
         DetachedFromVisualTree += (_, _) => UnsubscribeAppearance();
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -150,11 +147,12 @@ public sealed partial class PclTabButton : UserControl
         var foreground = IsSelected
             ? PclTheme.GetBrush("ColorBrushTitleBarSelectedForeground")
             : PclTheme.GetBrush("ColorBrushTitleBarForeground");
+        var isHovered = PclHover.IsHovered(ButtonHost);
         var background = IsSelected
             ? PclTheme.GetBrush("ColorBrushTitleBarSelectionBackground")
             : _isPressed
                 ? PclTheme.GetBrush("ColorBrushTitleBarHoverBackground")
-                : _isHovered
+                : isHovered
                     ? PclTheme.GetBrush("ColorBrushTitleBarHoverBackground")
                     : PclTheme.GetBrush("ColorBrushSemiTransparent");
 

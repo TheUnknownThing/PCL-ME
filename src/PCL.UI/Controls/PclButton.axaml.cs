@@ -48,12 +48,7 @@ public sealed partial class PclButton : UserControl
             RefreshVisualState();
             QueueRefreshVisualState();
         };
-        ButtonHost.PropertyChanged += OnButtonHostPropertyChanged;
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        PclHover.Subscribe(ButtonHost, OnHoverChanged);
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -124,14 +119,9 @@ public sealed partial class PclButton : UserControl
         }
     }
 
-    private void OnButtonHostPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    private void OnHoverChanged()
     {
-        if (change.Property != InputElement.IsPointerOverProperty)
-        {
-            return;
-        }
-
-        if (!ButtonHost.IsPointerOver)
+        if (!PclHover.IsHovered(ButtonHost))
         {
             _isPressed = false;
         }
@@ -141,7 +131,7 @@ public sealed partial class PclButton : UserControl
 
     private void RefreshVisualState()
     {
-        var isHovered = ButtonHost.IsPointerOver;
+        var isHovered = PclHover.IsHovered(ButtonHost);
         var borderBrush = ResolveBorderBrush();
         var background = ResolveBackgroundBrush(isHovered);
 
@@ -192,7 +182,7 @@ public sealed partial class PclButton : UserControl
 
     private IBrush ResolveBorderBrush()
     {
-        var isHovered = ButtonHost.IsPointerOver;
+        var isHovered = PclHover.IsHovered(ButtonHost);
         if (!IsEnabled)
         {
             return PclTheme.GetBrush("ColorBrushGray4");

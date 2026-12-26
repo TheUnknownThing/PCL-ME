@@ -26,7 +26,6 @@ public sealed partial class PclSearchBox : UserControl
     public static readonly StyledProperty<ICommand?> SearchCommandProperty =
         AvaloniaProperty.Register<PclSearchBox, ICommand?>(nameof(SearchCommand));
 
-    private bool _isHovered;
     private bool _isAppearanceSubscribed;
 
     public PclSearchBox()
@@ -47,8 +46,7 @@ public sealed partial class PclSearchBox : UserControl
             RefreshChrome();
             QueueRefreshChrome();
         };
-        PointerEntered += OnPointerEntered;
-        PointerExited += OnPointerExited;
+        PclHover.Subscribe(this, RefreshChrome);
         SearchTextBox.GotFocus += OnSearchTextBoxFocusChanged;
         SearchTextBox.LostFocus += OnSearchTextBoxFocusChanged;
         SearchTextBox.KeyDown += OnSearchTextBoxKeyDown;
@@ -96,18 +94,6 @@ public sealed partial class PclSearchBox : UserControl
         {
             RefreshClearButtonState();
         }
-    }
-
-    private void OnPointerEntered(object? sender, PointerEventArgs e)
-    {
-        _isHovered = true;
-        RefreshChrome();
-    }
-
-    private void OnPointerExited(object? sender, PointerEventArgs e)
-    {
-        _isHovered = false;
-        RefreshChrome();
     }
 
     private void OnSearchTextBoxFocusChanged(object? sender, RoutedEventArgs e)
@@ -182,7 +168,7 @@ public sealed partial class PclSearchBox : UserControl
 
     private void RefreshChrome()
     {
-        var isActive = _isHovered || SearchTextBox.IsFocused;
+        var isActive = PclHover.IsHovered(this) || SearchTextBox.IsFocused;
         SearchRowBorder.Background = isActive
             ? PclTheme.GetBrush("ColorBrush8")
             : PclTheme.GetBrush("ColorBrushHalfWhite");

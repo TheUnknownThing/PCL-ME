@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using PCL.Frontend.Avalonia.Desktop.Controls;
 using PCL.Frontend.Avalonia.ViewModels;
 using PCL.Frontend.Avalonia.Workflows;
+using PCL.UI;
 
 namespace PCL.Frontend.Avalonia.Desktop.Panes.Right.Sections;
 
@@ -30,12 +31,15 @@ internal sealed partial class InstanceSelectEntryCardView : UserControl
             RefreshVisualState();
             QueueRefreshVisualState();
         };
-        LayoutRoot.PointerEntered += (_, _) => RefreshVisualState();
-        LayoutRoot.PointerExited += (_, _) =>
+        PclHover.Subscribe(LayoutRoot, () =>
         {
-            _isPressed = false;
+            if (!PclHover.IsHovered(LayoutRoot))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
+        });
         LayoutRoot.PointerPressed += OnPointerPressed;
         LayoutRoot.PointerReleased += OnPointerReleased;
 
@@ -71,7 +75,7 @@ internal sealed partial class InstanceSelectEntryCardView : UserControl
     {
         var entry = DataContext as InstanceSelectEntryViewModel;
         var isSelected = entry?.IsSelected == true;
-        var isHovered = LayoutRoot.IsPointerOver;
+        var isHovered = PclHover.IsHovered(LayoutRoot);
 
         BackgroundSurface.Background = isSelected
             ? GetBrush(isHovered ? "ColorBrushEntrySelectedHoverBackground" : "ColorBrushEntrySelectedBackground")

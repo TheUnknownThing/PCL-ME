@@ -185,8 +185,6 @@
                   GotFocus="LiveLogConsole_OnGotFocus"
                   IsReadOnly="True"
                   LostFocus="LiveLogConsole_OnLostFocus"
-                  PointerEntered="LiveLogConsole_OnPointerEntered"
-                  PointerExited="LiveLogConsole_OnPointerExited"
                   Text="{Binding LaunchLogText}"
                   VerticalContentAlignment="Top"
                   ScrollViewer.VerticalScrollBarVisibility="Auto"

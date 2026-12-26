@@ -26,24 +26,21 @@ public sealed partial class PclPromptLaneChip : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclPromptLaneChip, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
 
     public PclPromptLaneChip()
     {
         InitializeComponent();
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -102,7 +99,7 @@ public sealed partial class PclPromptLaneChip : UserControl
         ChipBorder.Opacity = _isPressed ? 0.88 : 1.0;
         ChipBorder.RenderTransform = _isPressed
             ? new ScaleTransform(0.97, 0.97)
-            : _isHovered
+            : PclHover.IsHovered(ButtonHost)
                 ? new ScaleTransform(1.02, 1.02)
                 : new ScaleTransform(1, 1);
         var foreground = ForegroundBrush ?? PclTheme.GetBrush("ColorBrush2");

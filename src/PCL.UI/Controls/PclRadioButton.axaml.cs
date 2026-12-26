@@ -17,7 +17,6 @@ public sealed partial class PclRadioButton : UserControl
     public static readonly StyledProperty<bool> IsCheckedProperty =
         AvaloniaProperty.Register<PclRadioButton, bool>(nameof(IsChecked));
 
-    private bool _isHovered;
     private bool _isPressed;
 
     public PclRadioButton()
@@ -27,17 +26,15 @@ public sealed partial class PclRadioButton : UserControl
         AttachedToVisualTree += (_, _) => RefreshVisualState();
         DataContextChanged += (_, _) => RefreshVisualState();
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -104,7 +101,7 @@ public sealed partial class PclRadioButton : UserControl
         {
             PanBack.Background = _isPressed
                 ? PclTheme.GetBrush("ColorBrush6")
-                : _isHovered
+                : PclHover.IsHovered(ButtonHost)
                     ? PclTheme.GetBrush("ColorBrush7")
                     : PclTheme.GetBrush("ColorBrushSemiTransparent");
             LabText.Foreground = PclTheme.GetBrush("ColorBrush3");

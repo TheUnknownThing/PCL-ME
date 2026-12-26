@@ -104,12 +104,7 @@ public sealed partial class PclListItem : UserControl
             RefreshVisualState();
             QueueRefreshVisualState();
         };
-        LayoutRoot.PropertyChanged += OnLayoutRootPropertyChanged;
-        LayoutRoot.PointerExited += (_, _) =>
-        {
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        PclHover.Subscribe(LayoutRoot, OnHoverChanged);
         LayoutRoot.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(LayoutRoot).Properties.IsLeftButtonPressed && !IsPointerOverAccessory(args))
@@ -449,14 +444,9 @@ public sealed partial class PclListItem : UserControl
         }
     }
 
-    private void OnLayoutRootPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    private void OnHoverChanged()
     {
-        if (change.Property != InputElement.IsPointerOverProperty)
-        {
-            return;
-        }
-
-        if (!LayoutRoot.IsPointerOver)
+        if (!PclHover.IsHovered(LayoutRoot))
         {
             _isPressed = false;
         }
@@ -520,7 +510,7 @@ public sealed partial class PclListItem : UserControl
 
     private void RefreshVisualState()
     {
-        var isHovered = LayoutRoot.IsPointerOver;
+        var isHovered = PclHover.IsHovered(LayoutRoot);
         var showHighlight = IsSelected || isHovered;
         RectBack.Opacity = showHighlight ? 1.0 : 0.0;
         RectBack.Background = IsSelected

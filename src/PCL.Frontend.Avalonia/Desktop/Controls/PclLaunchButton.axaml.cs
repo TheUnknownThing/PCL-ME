@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using PCL.Frontend.Avalonia.Workflows;
+using PCL.UI;
 
 namespace PCL.Frontend.Avalonia.Desktop.Controls;
 
@@ -20,7 +21,6 @@ internal sealed partial class PclLaunchButton : UserControl
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<PclLaunchButton, ICommand?>(nameof(Command));
 
-    private bool _isHovered;
     private bool _isPressed;
     private bool _isAppearanceSubscribed;
     private ICommand? _subscribedCommand;
@@ -48,17 +48,15 @@ internal sealed partial class PclLaunchButton : UserControl
             QueueRefreshVisualState();
         };
 
-        ButtonHost.PointerEntered += (_, _) =>
+        PclHover.Subscribe(ButtonHost, () =>
         {
-            _isHovered = true;
+            if (!PclHover.IsHovered(ButtonHost))
+            {
+                _isPressed = false;
+            }
+
             RefreshVisualState();
-        };
-        ButtonHost.PointerExited += (_, _) =>
-        {
-            _isHovered = false;
-            _isPressed = false;
-            RefreshVisualState();
-        };
+        });
         ButtonHost.PointerPressed += (_, args) =>
         {
             if (args.GetCurrentPoint(ButtonHost).Properties.IsLeftButtonPressed)
@@ -163,10 +161,11 @@ internal sealed partial class PclLaunchButton : UserControl
             return;
         }
 
-        PanFore.BorderBrush = _isHovered
+        var isHovered = PclHover.IsHovered(ButtonHost);
+        PanFore.BorderBrush = isHovered
             ? PclTheme.GetBrush("ColorBrush3")
             : PclTheme.GetBrush("ColorBrush2");
-        PanFore.Background = _isHovered
+        PanFore.Background = isHovered
             ? PclTheme.GetBrush("ColorBrush7")
             : PclTheme.GetBrush("ColorBrushHalfWhite");
         PanFore.Opacity = _isPressed ? 0.9 : 1.0;

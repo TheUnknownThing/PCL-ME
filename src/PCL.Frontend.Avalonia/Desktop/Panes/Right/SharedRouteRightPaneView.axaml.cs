@@ -1,17 +1,24 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using PCL.UI;
 
 namespace PCL.Frontend.Avalonia.Desktop.Panes.Right;
 
 internal sealed partial class SharedRouteRightPaneView : UserControl
 {
     private readonly Border? _liveLogSurface;
+    private readonly TextBox? _liveLogConsole;
 
     public SharedRouteRightPaneView()
     {
         InitializeComponent();
         _liveLogSurface = this.FindControl<Border>("LiveLogSurface");
+        _liveLogConsole = this.FindControl<TextBox>("LiveLogConsole");
+        if (_liveLogConsole is not null)
+        {
+            PclHover.Subscribe(_liveLogConsole, UpdateLiveLogHover);
+        }
     }
 
     private void LiveLogConsole_OnGotFocus(object? sender, GotFocusEventArgs e)
@@ -24,13 +31,20 @@ internal sealed partial class SharedRouteRightPaneView : UserControl
         _liveLogSurface?.Classes.Remove("focused");
     }
 
-    private void LiveLogConsole_OnPointerEntered(object? sender, PointerEventArgs e)
+    private void UpdateLiveLogHover()
     {
-        _liveLogSurface?.Classes.Add("pointerover");
-    }
+        if (_liveLogSurface is null || _liveLogConsole is null)
+        {
+            return;
+        }
 
-    private void LiveLogConsole_OnPointerExited(object? sender, PointerEventArgs e)
-    {
-        _liveLogSurface?.Classes.Remove("pointerover");
+        if (PclHover.IsHovered(_liveLogConsole))
+        {
+            _liveLogSurface.Classes.Add("pointerover");
+        }
+        else
+        {
+            _liveLogSurface.Classes.Remove("pointerover");
+        }
     }
 }
