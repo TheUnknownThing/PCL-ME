@@ -12,9 +12,11 @@ namespace PCL.UI;
 /// Avalonia re-runs hit testing whenever the scene under the pointer is invalidated,
 /// so scrolling content moves a new element under a stationary pointer and raises
 /// <see cref="InputElement.PointerEntered"/> / <see cref="InputElement.PointerExited"/>.
-/// This helper keeps the previous hover target while scrolling and only transfers
-/// hover after real pointer movement. Recycled containers whose data context changes
-/// while hover is frozen are cleared instead of lighting up their new item.
+/// Logical hover only changes in response to real pointer movement (or the pointer
+/// entering/leaving the window), never to synthetic pointer-over transitions from
+/// scene invalidation, scrolling, or layout changes. Recycled containers whose data
+/// context changes while hover is frozen are cleared instead of lighting up their
+/// new item.
 /// </summary>
 public static class PclHover
 {
@@ -22,7 +24,6 @@ public static class PclHover
     private static readonly HashSet<InputElement> LogicalHovered = [];
     private static readonly Dictionary<InputElement, object?> LogicalContexts = [];
     private static readonly ConditionalWeakTable<InputElement, Listener> Listeners = new();
-    private static bool _suppressed;
     private static bool _initialized;
 
 #pragma warning disable CA2255 // Global Avalonia input hooks must be installed before the first control is created.
@@ -48,11 +49,6 @@ public static class PclHover
             typeof(InputElement),
             OnPointerExited,
             RoutingStrategies.Direct,
-            handledEventsToo: true);
-        InputElement.PointerWheelChangedEvent.AddClassHandler(
-            typeof(TopLevel),
-            OnPointerWheelChanged,
-            RoutingStrategies.Tunnel,
             handledEventsToo: true);
         InputElement.PointerMovedEvent.AddClassHandler(
             typeof(TopLevel),
@@ -91,17 +87,11 @@ public static class PclHover
         }
 
         ActualHovered.Add(element);
+        SetPointerOverPseudoClass(element, LogicalHovered.Contains(element));
 
-        if (_suppressed)
+        if (element is TopLevel)
         {
-            SetPointerOverPseudoClass(element, LogicalHovered.Contains(element));
-            return;
-        }
-
-        if (LogicalHovered.Add(element))
-        {
-            LogicalContexts[element] = element.DataContext;
-            NotifyListeners(element);
+            ResyncToActual();
         }
     }
 
@@ -113,39 +103,17 @@ public static class PclHover
         }
 
         ActualHovered.Remove(element);
+        SetPointerOverPseudoClass(element, LogicalHovered.Contains(element));
 
-        if (_suppressed)
+        if (element is TopLevel)
         {
-            if (element is TopLevel)
-            {
-                ResyncToActual();
-            }
-            else
-            {
-                SetPointerOverPseudoClass(element, LogicalHovered.Contains(element));
-            }
-
-            return;
-        }
-
-        if (LogicalHovered.Remove(element))
-        {
-            LogicalContexts.Remove(element);
-            NotifyListeners(element);
-        }
-    }
-
-    private static void OnPointerWheelChanged(object? sender, RoutedEventArgs e)
-    {
-        if (sender is TopLevel)
-        {
-            _suppressed = true;
+            ResyncToActual();
         }
     }
 
     private static void OnPointerMoved(object? sender, RoutedEventArgs e)
     {
-        if (sender is TopLevel && _suppressed)
+        if (sender is TopLevel)
         {
             ResyncToActual();
         }
@@ -156,15 +124,12 @@ public static class PclHover
         if (sender is ScrollViewer && e is ScrollChangedEventArgs { OffsetDelta: var offsetDelta } &&
             (offsetDelta.X != 0d || offsetDelta.Y != 0d))
         {
-            _suppressed = true;
             PurgeRecycledHover();
         }
     }
 
     private static void ResyncToActual()
     {
-        _suppressed = false;
-
         var next = new HashSet<InputElement>();
         foreach (var element in ActualHovered)
         {

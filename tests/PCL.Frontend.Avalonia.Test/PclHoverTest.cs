@@ -236,4 +236,75 @@ public sealed class PclHoverTest
             await Task.Yield();
         });
     }
+
+    [TestMethod]
+    public async Task MovingIntoGap_ClearsHoverWithoutFlashingWhenContentShiftsUnderThePointer()
+    {
+        await FrontendMotionTest.RunAsync(async () =>
+        {
+            var buttons = Enumerable.Range(0, 10).Select(index => new PclOutlineButton
+            {
+                Text = $"Item {index}",
+                Height = 40,
+                Width = 180,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 8)
+            }).ToArray();
+            var panel = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0)
+            };
+            foreach (var button in buttons)
+            {
+                panel.Children.Add(button);
+            }
+
+            var window = new Window { Width = 400, Height = 300, Content = panel };
+            try
+            {
+                window.Show();
+                Tick();
+                int LogicalIndex() => Array.FindIndex(buttons, button => PclHover.IsHovered(button));
+                int PseudoIndex() => Array.FindIndex(
+                    buttons,
+                    button => ((IPseudoClasses)button.Classes).Contains(":pointerover"));
+
+                var buttonPoint = buttons[0].TranslatePoint(new Point(80, 20), window)!.Value;
+                window.MouseMove(buttonPoint);
+                Tick();
+                Assert.AreEqual(0, LogicalIndex());
+                Assert.AreEqual(0, PseudoIndex());
+
+                var gapPoint = buttons[0].TranslatePoint(new Point(80, 44), window)!.Value;
+                window.MouseMove(gapPoint);
+                Tick();
+                Assert.AreEqual(-1, LogicalIndex(), "Moving into the gap between buttons must clear hover.");
+                Assert.AreEqual(-1, PseudoIndex());
+
+                panel.Margin = new Thickness(0, -40, 0, 0);
+                Tick();
+                Assert.AreEqual(-1, LogicalIndex(),
+                    "Content shifting under a stationary pointer in the gap must not flash hover.");
+                Assert.AreEqual(-1, PseudoIndex());
+
+                window.MouseMove(new Point(gapPoint.X + 1, gapPoint.Y));
+                Tick();
+                var indexUnderPointer = Array.FindIndex(buttons, button =>
+                {
+                    var top = button.TranslatePoint(default, window)!.Value.Y;
+                    return gapPoint.Y >= top && gapPoint.Y < top + button.Bounds.Height;
+                });
+                Assert.AreNotEqual(-1, indexUnderPointer, "The shift should place a button under the pointer.");
+                Assert.AreEqual(indexUnderPointer, LogicalIndex());
+                Assert.AreEqual(indexUnderPointer, PseudoIndex());
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            await Task.Yield();
+        });
+    }
 }
