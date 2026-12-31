@@ -19,6 +19,10 @@ on:
         description: Release tag to publish to AUR (e.g. v1.0.2)
         required: true
         type: string
+      pkgrel:
+        description: Arch package revision for this release
+        default: '1'
+        type: string
 
 jobs:
   update_aur:
@@ -26,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
+      PKGREL: ${{ inputs.pkgrel || '1' }}
       AUR_PACKAGE: pcl-me-bin
       AUR_REPOSITORY: ssh://aur@aur.archlinux.org/pcl-me-bin.git
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,6 +64,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          if [[ ! "$PKGREL" =~ ^[1-9][0-9]*$ ]]; then
+            echo "pkgrel must be a positive integer." >&2
+            exit 1
+          fi
+
           pkgver="${RELEASE_TAG#v}"
           pkgver="${pkgver/-beta./beta.}"
 
@@ -74,6 +84,14 @@ jobs:
           trap 'rm -rf "$workdir"' EXIT
           git clone "$AUR_REPOSITORY" "$workdir/$AUR_PACKAGE"
           cd "$workdir/$AUR_PACKAGE"
+
+          current_ver="$(awk '$1 == "pkgver" {print $3; exit}' .SRCINFO)"
+          current_rel="$(awk '$1 == "pkgrel" {print $3; exit}' .SRCINFO)"
+          # On Ubuntu, use dpkg's ~ syntax to sort betas before the final release.
+          if ! dpkg --compare-versions "${pkgver/beta/~beta}-$PKGREL" ge "${current_ver/beta/~beta}-$current_rel"; then
+            echo "Refusing to downgrade $current_ver-$current_rel to $pkgver-$PKGREL." >&2
+            exit 1
+          fi
 
           cat > pcl-me.desktop <<'EOF'
           [Desktop Entry]
@@ -97,7 +115,7 @@ jobs:
 
           pkgname=pcl-me-bin
           pkgver=${pkgver}
-          pkgrel=1
+          pkgrel=${PKGREL}
           pkgdesc='Cross-platform Minecraft launcher based on Plain Craft Launcher'
           arch=('x86_64' 'aarch64')
           url='https://github.com/TheUnknownThing/PCL-ME'
@@ -123,9 +141,9 @@ jobs:
           _tag="v\${pkgver/beta./-beta.}"
           source=(
             'pcl-me.desktop'
-            "pcl-me.png::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/src/PCL.Frontend.Avalonia/Assets/icon.png"
-            "LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/LICENSE"
-            "FRONTEND-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/src/PCL.Frontend.Avalonia/LICENSE"
+            "pcl-me-\${_tag}.png::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/src/PCL.Frontend.Avalonia/Assets/icon.png"
+            "pcl-me-\${_tag}-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/LICENSE"
+            "pcl-me-\${_tag}-FRONTEND-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/\${_tag}/src/PCL.Frontend.Avalonia/LICENSE"
           )
           source_x86_64=("PCL-ME-linux-x64-\${_tag}.tar.gz::https://github.com/TheUnknownThing/PCL-ME/releases/download/\${_tag}/PCL-ME-linux-x64.tar.gz")
           source_aarch64=("PCL-ME-linux-arm64-\${_tag}.tar.gz::https://github.com/TheUnknownThing/PCL-ME/releases/download/\${_tag}/PCL-ME-linux-arm64.tar.gz")
@@ -141,9 +159,9 @@ jobs:
           package() {
             install -Dm755 "\${srcdir}/PCL-ME" "\${pkgdir}/usr/bin/pcl-me"
             install -Dm644 "\${srcdir}/pcl-me.desktop" "\${pkgdir}/usr/share/applications/pcl-me.desktop"
-            install -Dm644 "\${srcdir}/pcl-me.png" "\${pkgdir}/usr/share/icons/hicolor/256x256/apps/pcl-me.png"
-            install -Dm644 "\${srcdir}/LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
-            install -Dm644 "\${srcdir}/FRONTEND-LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/FRONTEND-LICENSE"
+            install -Dm644 "\${srcdir}/pcl-me-\${_tag}.png" "\${pkgdir}/usr/share/icons/hicolor/256x256/apps/pcl-me.png"
+            install -Dm644 "\${srcdir}/pcl-me-\${_tag}-LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
+            install -Dm644 "\${srcdir}/pcl-me-\${_tag}-FRONTEND-LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/FRONTEND-LICENSE"
           }
           EOF
 
@@ -151,7 +169,7 @@ jobs:
           pkgbase = pcl-me-bin
           	pkgdesc = Cross-platform Minecraft launcher based on Plain Craft Launcher
           	pkgver = ${pkgver}
-          	pkgrel = 1
+          	pkgrel = ${PKGREL}
           	url = https://github.com/TheUnknownThing/PCL-ME
           	arch = x86_64
           	arch = aarch64
@@ -172,9 +190,9 @@ jobs:
           	conflicts = pcl-me
           	options = !strip
           	source = pcl-me.desktop
-          	source = pcl-me.png::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/src/PCL.Frontend.Avalonia/Assets/icon.png
-          	source = LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/LICENSE
-          	source = FRONTEND-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/src/PCL.Frontend.Avalonia/LICENSE
+          	source = pcl-me-${RELEASE_TAG}.png::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/src/PCL.Frontend.Avalonia/Assets/icon.png
+          	source = pcl-me-${RELEASE_TAG}-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/LICENSE
+          	source = pcl-me-${RELEASE_TAG}-FRONTEND-LICENSE::https://raw.githubusercontent.com/TheUnknownThing/PCL-ME/${RELEASE_TAG}/src/PCL.Frontend.Avalonia/LICENSE
           	sha256sums = ${desktop_sha}
           	sha256sums = ${icon_sha}
           	sha256sums = ${license_sha}
@@ -196,5 +214,5 @@ jobs:
           fi
 
           git add PKGBUILD .SRCINFO pcl-me.desktop
-          git commit -m "Update to ${RELEASE_TAG}"
+          git commit -m "Update to ${RELEASE_TAG}-${PKGREL}"
           git push origin master
