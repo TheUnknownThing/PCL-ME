@@ -70,6 +70,7 @@ internal sealed partial class LauncherViewModel
             RaiseDownloadFavoriteSelectionProperties();
             RaiseLaunchDialogProperties();
             RefreshToolsTestLocalization();
+            RefreshToolsServerLocalization();
             ReloadHelpState();
             RefreshCurrentDedicatedGenericRouteSurface();
             RefreshInstanceSelectionRouteMetadata();

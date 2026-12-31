@@ -210,11 +210,12 @@ internal sealed partial class LauncherViewModel
 
         var refreshVersion = ++_downloadInstallMinecraftCatalogVersion;
         var preferredVersion = _instanceComposition.Install.MinecraftVersion.Replace("Minecraft ", string.Empty, StringComparison.Ordinal);
+        var dispatcher = Dispatcher.UIThread;
 
         _ = Task.Run(() => FrontendInstallWorkflowService.GetMinecraftCatalogChoices(preferredVersion, SelectedDownloadSourceIndex, _i18n))
             .ContinueWith(async task =>
             {
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await dispatcher.InvokeAsync(() =>
                 {
                     if (refreshVersion != _downloadInstallMinecraftCatalogVersion)
                     {
@@ -623,10 +624,11 @@ internal sealed partial class LauncherViewModel
         RefreshDownloadInstallSurfaceState();
 
         var versionSignature = minecraftVersion;
+        var dispatcher = Dispatcher.UIThread;
         _ = Task.Run(() => GetSelectableInstallChoices(isExistingInstance: false, optionTitle, versionSignature))
             .ContinueWith(async task =>
             {
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await dispatcher.InvokeAsync(() =>
                 {
                     _downloadInstallOptionLoadsInProgress.Remove(optionTitle);
                     if (!string.Equals(_downloadInstallMinecraftChoice?.Version, versionSignature, StringComparison.Ordinal))

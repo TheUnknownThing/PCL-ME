@@ -117,15 +117,66 @@ public sealed class FrontendUiVisibilityServiceTest
             preferences));
     }
 
+    [TestMethod]
+    public void FilterNavigationView_HidesInapplicableClientMenus_ForServerInstances()
+    {
+        var rawView = LauncherFrontendNavigationService.BuildView(new LauncherFrontendNavigationViewRequest(
+            new LauncherFrontendRoute(LauncherFrontendPageKey.InstanceSetup, LauncherFrontendSubpageKey.VersionOverall)));
+
+        var moddedServerPrefs = CreatePreferences(
+            forceShowHiddenItems: false,
+            hideQuiltLoader: false,
+            isServerInstance: true,
+            isServerModable: true);
+        var moddedFiltered = FrontendUiVisibilityService.FilterNavigationView(rawView, moddedServerPrefs);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                LauncherFrontendSubpageKey.VersionOverall,
+                LauncherFrontendSubpageKey.VersionSetup,
+                LauncherFrontendSubpageKey.VersionWorld,
+                LauncherFrontendSubpageKey.VersionMod
+            },
+            moddedFiltered.SidebarEntries.Select(e => e.Route.Subpage).ToArray());
+
+        var paperServerPrefs = CreatePreferences(
+            forceShowHiddenItems: false,
+            hideQuiltLoader: false,
+            isServerInstance: true,
+            isServerModable: false);
+        var paperFiltered = FrontendUiVisibilityService.FilterNavigationView(rawView, paperServerPrefs);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                LauncherFrontendSubpageKey.VersionOverall,
+                LauncherFrontendSubpageKey.VersionSetup,
+                LauncherFrontendSubpageKey.VersionWorld
+            },
+            paperFiltered.SidebarEntries.Select(e => e.Route.Subpage).ToArray());
+
+        // Navigating to a client-only route like VersionShader on a server instance redirects to VersionOverall
+        var normalized = FrontendUiVisibilityService.NormalizeRoute(
+            new LauncherFrontendRoute(LauncherFrontendPageKey.InstanceSetup, LauncherFrontendSubpageKey.VersionShader),
+            moddedServerPrefs);
+        Assert.AreEqual(LauncherFrontendSubpageKey.VersionOverall, normalized.Subpage);
+    }
+
     private static FrontendUiVisibilityPreferences CreatePreferences(
         params (string Key, bool Value)[] hiddenPairs)
     {
-        return CreatePreferences(forceShowHiddenItems: false, hideQuiltLoader: false, hiddenPairs);
+        return CreatePreferences(
+            forceShowHiddenItems: false,
+            hideQuiltLoader: false,
+            isServerInstance: false,
+            isServerModable: false,
+            hiddenPairs);
     }
 
     private static FrontendUiVisibilityPreferences CreatePreferences(
         bool forceShowHiddenItems,
         bool hideQuiltLoader = false,
+        bool isServerInstance = false,
+        bool isServerModable = false,
         params (string Key, bool Value)[] hiddenPairs)
     {
         var uiState = new FrontendSetupUiState(
@@ -157,7 +208,12 @@ public sealed class FrontendUiVisibilityServiceTest
                     hiddenPairs.Select(pair => new FrontendSetupUiToggleItem(pair.Key, pair.Key, pair.Value)).ToArray())
             ]);
 
-        return FrontendUiVisibilityService.BuildPreferences(uiState, forceShowHiddenItems, hideQuiltLoader);
+        return FrontendUiVisibilityService.BuildPreferences(
+            uiState,
+            forceShowHiddenItems,
+            hideQuiltLoader,
+            isServerInstance,
+            isServerModable);
     }
 
     private static LauncherFrontendNavigationView CreateNavigation(

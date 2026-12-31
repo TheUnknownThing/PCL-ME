@@ -125,6 +125,7 @@ internal sealed partial class LauncherViewModel
         "UiHiddenSetupFeedback",
         "UiHiddenSetupLog",
         "UiHiddenToolsHelp",
+        "UiHiddenDownloadServer",
         "UiHiddenToolsTest",
         "UiHiddenVersionEdit",
         "UiHiddenVersionExport",

@@ -407,7 +407,8 @@ internal sealed record InstanceSelectionSnapshot(
     string? LoaderLabel,
     string? CustomInfo,
     bool IsCustomLogo,
-    string RawLogoPath);
+    string RawLogoPath,
+    bool IsServer = false);
 
 internal sealed record InstanceManifestSnapshot(
     string VersionLabel,

@@ -401,9 +401,11 @@ internal sealed partial class LauncherViewModel
         _ => T("launch.profile.selection.hint_empty")
     };
 
-    public string LaunchButtonTitle => _isLaunchInProgress
-        ? T("launch.actions.launching")
-        : T("launch.actions.launch");
+    public string LaunchButtonTitle => IsSelectedInstanceServer
+        ? ToolsServerPrimaryActionButtonText
+        : _isLaunchInProgress
+            ? T("launch.actions.launching")
+            : T("launch.actions.launch");
 
     public string LaunchVersionSubtitle => GetDisplayedLaunchInstanceName();
 

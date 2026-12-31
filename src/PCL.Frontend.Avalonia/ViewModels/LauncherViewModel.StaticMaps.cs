@@ -149,7 +149,8 @@ internal sealed partial class LauncherViewModel
     {
         var key = page switch
         {
-            LauncherFrontendPageKey.Download when subpage == LauncherFrontendSubpageKey.DownloadInstall => null,
+            LauncherFrontendPageKey.Download when subpage is LauncherFrontendSubpageKey.DownloadInstall
+                or LauncherFrontendSubpageKey.DownloadServer => null,
             LauncherFrontendPageKey.Download when subpage is LauncherFrontendSubpageKey.DownloadMod
                 or LauncherFrontendSubpageKey.DownloadPack
                 or LauncherFrontendSubpageKey.DownloadDataPack
@@ -198,6 +199,10 @@ internal sealed partial class LauncherViewModel
                 return (
                 "M511 995a128 128 0 0 1-57-13L70 791a126 126 0 0 1-70-113V311a126 126 0 0 1 15-60V248c1-2 3-5 5-8a127 127 0 0 1 49-42L454 13a128 128 0 0 1 112 0l383 190a126 126 0 0 1 72 113v360a126 126 0 0 1-70 115L568 984c-17 7-37 11-57 11z m42-470v370l360-178c14-7 23-21 23-38v-335L554 524zM85 330v347a42 42 0 0 0 23 38l360 178V523L85 330zM135 260l375 189 137-65L286 188 135 260z m245-118l363 197 150-71-365-180a42 42 0 0 0-37 0l-111 53z",
                 0.9);
+            case (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadServer):
+                return (
+                "M12.653 8.008A1.5 1.5 0 0 1 14 9.5v2l-.008.153a1.5 1.5 0 0 1-1.339 1.34L12.5 13h-10l-.153-.008a1.5 1.5 0 0 1-1.34-1.339L1 11.5v-2a1.5 1.5 0 0 1 1.347-1.492L2.5 8h10zM2.5 9a.5.5 0 0 0-.5.5v2a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 0-.5-.5zm1 1a.5.5 0 1 1 0 1a.5.5 0 0 1 0-1m9.153-7.992A1.5 1.5 0 0 1 14 3.5v2l-.008.153a1.5 1.5 0 0 1-1.339 1.34L12.5 7h-10l-.153-.008a1.5 1.5 0 0 1-1.34-1.339L1 5.5v-2a1.5 1.5 0 0 1 1.347-1.492L2.5 2h10zM2.5 3a.5.5 0 0 0-.5.5v2a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 0-.5-.5zm1 1a.5.5 0 1 1 0 1a.5.5 0 0 1 0-1",
+                0.85);
             case (LauncherFrontendPageKey.InstanceSetup, LauncherFrontendSubpageKey.VersionOverall):
                 return (
                 "M12 0l-11 6v12.131l11 5.869 11-5.869v-12.066l-11-6.065zm-1 21.2l-6.664-3.555 4.201-2.801c1.08-.719-.066-2.359-1.243-1.575l-4.294 2.862v-7.901l8 4.363v8.607zm-6.867-14.63l6.867-3.746v4.426c0 1.323 2 1.324 2 0v-4.415l6.91 3.811-7.905 4.218-7.872-4.294zm8.867 6.03l8-4.269v7.8l-4.263-2.842c-1.181-.785-2.323.855-1.245 1.574l4.172 2.781-6.664 3.556v-8.6z",
@@ -290,6 +295,7 @@ internal sealed partial class LauncherViewModel
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadShader) => "shader_pack",
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadWorld) => "world",
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadCompFavorites) => "favorites",
+            (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadServer) => "server",
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadClient) => "Minecraft",
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadOptiFine) => "OptiFine",
             (LauncherFrontendPageKey.Download, LauncherFrontendSubpageKey.DownloadForge) => "Forge",

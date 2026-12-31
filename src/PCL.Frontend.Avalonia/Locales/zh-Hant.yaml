@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "擴充功能"
         summary: "管理選用功能、設定與擴充功能套件。"
+      download_server:
+        title: 伺服端下載
+        summary: 下載或匯入 Minecraft 本機伺服端實例，納入啟動頁與版本列表統一管理。
       setup_launcher_misc:
         title: 雜項
         summary: 調整零散的啟動器行為。
@@ -593,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: 較少使用
       regular: 常規
+      servers: 伺服端
     left:
       folders: 資料夾
       shortcuts: 快捷操作
@@ -639,6 +643,9 @@ shell:
         pick_title: 選擇整合包壓縮檔
         task_queued: 已加入任務佇列：{task}
         title: 匯入整合包
+      import_server:
+        description: 匯入既有伺服端核心 JAR 或關聯外部 Forge/NeoForge 伺服端目錄。
+        title: 匯入伺服端
       trash:
         description: 打開系統回收站或垃圾桶。
         title: 回收站
@@ -650,6 +657,7 @@ shell:
       favorite: 收藏
       hidden: 隱藏
       rarely_used: 較少使用
+      server: 伺服端
     tasks:
       install_modpack: 整合包安裝：{name}
   task_manager:
@@ -856,7 +864,136 @@ shell:
             message: PCL 已經為你啟動了 {count} 次遊戲了。
             title: 查看啟動計數
             tooltip: 查看啟動器已啟動遊戲的次數。
+          quick_server:
+            title: 一鍵開服
+            tooltip: 開啟本機 Minecraft 一鍵開服與主控台頁面。
         unsupported: 該百寶箱操作在 Avalonia 前端中暫未支援。
+    server:
+      cards:
+        create: 下載並安裝伺服端
+        import: 匯入現有伺服端
+        manage: 伺服器控制
+        console: 即時主控台
+        settings: 伺服器設定
+      create:
+        description: 自動下載 Vanilla 原版、Paper 插件服或 Fabric 模組服核心，並作為伺服端實例安裝到目前遊戲資料夾中。
+        import_description: 匯入獨立伺服端核心 JAR，或直接關聯現有的伺服端目錄（含 Forge / NeoForge 伺服端，無需複製世界存檔）。
+        name_label: 伺服器名稱
+        name_default: 我的伺服器
+        core_label: 伺服端核心
+        version_label: 遊戲版本
+        port_label: 服務連接埠
+        memory_label: 最大記憶體 (MB)
+        level_name_label: 世界目錄 (level-name)
+        online_mode_label: 開啟正版驗證 (online-mode)
+        eula_label: 我已閱讀並同意 Minecraft EULA 最終使用者授權合約 (https://aka.ms/MinecraftEULA)
+        install_only_button: 安裝伺服端
+        start_button: 安裝並立即啟動
+        import_jar_button: 匯入核心 JAR
+        import_folder_button: 匯入伺服端目錄
+      cores:
+        vanilla: Vanilla 原版
+        paper: Paper 插件服
+        fabric: Fabric 模組服
+        custom_jar: 自訂核心
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: 目前伺服器
+        local_address_label: 本機直連位址
+        lan_address_label: 區域網路位址
+        lan_unavailable: 未偵測到區域網路連線
+        start_button: 一鍵啟動
+        stop_button: 停止伺服器
+        force_stop_button: 強制終止
+        restart_button: 一鍵重新啟動
+        rename_button: 重新命名
+        join_client_button: 啟動用戶端進服
+        copy_address_button: 複製位址
+        open_folder_button: 開啟目錄
+        open_world_button: 世界目錄
+        export_script_button: 產生啟動腳本
+        delete_button: 刪除
+        background_running_banner: 本機伺服器「{name}」正在背景執行中。
+        switch_to_running_button: 檢視主控台
+      status:
+        stopped: 已停止
+        preparing: 準備環境中
+        starting: 啟動中
+        running: 執行中
+        stopping: 正在停止
+        faulted: 異常退出
+      console:
+        empty: 啟動伺服器後，即時日誌輸出將顯示於此處。
+        command_watermark: 輸入伺服器指令（如 list、op Steve、time set day，無需輸入前導 /）...
+        send_button: 傳送
+        clear_button: 清空
+        view_diagnostics_button: 檢視崩潰 / 日誌
+        export_diagnostics_button: 匯出診斷包 (.zip)
+      settings:
+        java_label: Java 執行階段
+        java_auto: 自動匹配（依伺服端版本選擇或自動下載）
+        port_label: 連接埠
+        memory_label: 記憶體 (MB)
+        max_players_label: 最大玩家
+        gamemode_label: 預設模式
+        difficulty_label: 遊戲難度
+        level_name_label: 世界目錄 (level-name)
+        motd_label: 伺服器標語
+        jvm_args_label: 附加 JVM 參數
+        online_mode_label: 開啟正版驗證 (online-mode)
+        eula_label: 同意 Minecraft EULA 合約 (eula=true)
+        save_button: 儲存設定
+      gamemodes:
+        survival: 生存
+        creative: 創造
+        adventure: 冒險
+        spectator: 旁觀
+      difficulties:
+        peaceful: 和平
+        easy: 簡單
+        normal: 普通
+        hard: 困難
+      dialogs:
+        eula:
+          title: 同意 Minecraft EULA 合約
+          message: 啟動 Minecraft 伺服端需要同意 Mojang 最終使用者授權合約 (https://aka.ms/MinecraftEULA)。點擊確認將自動寫入 eula=true 並繼續啟動。
+          accept_button: 同意並繼續
+        missing_java:
+          title: 需要相容的 Java 執行階段
+          message: 未偵測到與 Minecraft {mc_version} 伺服端相容的 Java 執行階段。是否立即自動下載並設定 Java {java_version}？
+          download_button: 下載 Java {java_version}
+        delete:
+          title: 移除伺服器
+          message: 確定要移除伺服器「{name}」嗎？位於 {path} 的託管伺服端檔案將被刪除（外部匯入的目錄僅解除關聯，不刪檔案）。
+        rename:
+          title: 重新命名伺服器
+          prompt: 請輸入此伺服端實例的新顯示名稱：
+        import_jar_title: 選擇伺服端核心 JAR 檔案
+        import_folder_title: 選擇現有伺服端目錄
+        pick_client_prompt: 請選擇要啟動並直連進入此本機伺服器的用戶端實例：
+      diagnostics:
+        banner_text: 偵測到異常退出或崩潰報告：{headline}
+        dialog_title: 伺服端崩潰與日誌診斷 — {name}
+        empty: 目前伺服端目錄暫無崩潰報告或歷史日誌檔案。
+      messages:
+        created: 已建立伺服器「{name}」。
+        imported: 已匯入伺服器「{name}」。
+        saved: 已儲存「{name}」的伺服器設定。
+        renamed: 已將伺服器重新命名為「{name}」。
+        restarting: 正在重新啟動伺服器「{name}」...
+        script_exported: 已產生跨平台啟動腳本：{path}
+        diagnostics_exported: 已匯出伺服端診斷包：{path}
+        address_copied: 已複製伺服器位址：{address}
+        started: 正在啟動伺服器「{name}」...
+        ready: 伺服器已就緒！直連位址：{address}
+        port_bind_failed: 連接埠 {port} 已被佔用，請修改伺服器連接埠後重試。
+        stopped: 伺服器「{name}」已停止。
+        deleted: 已移除伺服器「{name}」。
+        another_running: 伺服器「{name}」正在執行中，請先停止該伺服器再啟動其他伺服端。
+        no_client_instance: 請先選擇或安裝一個 Minecraft 用戶端實例，再使用一鍵進服。
+        stop_before_modify: 伺服器正在執行中，請先停止該伺服器再重新命名或刪除。
+      tasks:
+        download_core_title: 下載 {core} 伺服端核心 ({version})
   startup:
     migration_warnings:
       title: 設定檔遷移失敗
@@ -1766,6 +1903,7 @@ setup:
         setup_update: 軟件更新
         tools: 工具
         tools_help: 幫助
+        download_server: 伺服端下載
         tools_test: 百寶箱
       reactions:
         hidden: 已隱藏 {title}。

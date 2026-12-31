@@ -612,6 +612,24 @@ internal sealed partial class LauncherViewModel
             return null;
         }
 
+        if (composition.Selection.IsServer)
+        {
+            if (composition.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Fabric)
+            {
+                return "Fabric";
+            }
+
+            if (composition.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.ForgeArgs)
+            {
+                var serverProfile = FrontendServerStorageService.TryLoadServerInstance(composition.Selection.InstanceDirectory);
+                return serverProfile?.Metadata.CoreVersion?.StartsWith("NeoForge", StringComparison.OrdinalIgnoreCase) == true
+                    ? "NeoForge"
+                    : "Forge";
+            }
+
+            return null;
+        }
+
         foreach (var optionTitle in new[]
                  {
                      "NeoForge",
@@ -638,6 +656,24 @@ internal sealed partial class LauncherViewModel
     {
         if (!composition.Selection.HasSelection)
         {
+            return null;
+        }
+
+        if (composition.Selection.IsServer)
+        {
+            if (composition.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Fabric)
+            {
+                return "Fabric";
+            }
+
+            if (composition.Selection.ServerCoreKind == PCL.Core.Minecraft.Server.MinecraftServerCoreKind.ForgeArgs)
+            {
+                var serverProfile = FrontendServerStorageService.TryLoadServerInstance(composition.Selection.InstanceDirectory);
+                return serverProfile?.Metadata.CoreVersion?.StartsWith("NeoForge", StringComparison.OrdinalIgnoreCase) == true
+                    ? "NeoForge"
+                    : "Forge";
+            }
+
             return null;
         }
 
@@ -707,13 +743,36 @@ internal sealed partial class LauncherViewModel
 
         return Directory.EnumerateDirectories(versionsDirectory, "*", SearchOption.TopDirectoryOnly)
             .Select(directory => BuildInstanceSelectionSnapshot(directory, selectedInstance))
-            .Where(snapshot => snapshot is not null)
+            .Where(snapshot => snapshot is not null && IsSnapshotCompatibleWithDownloadTargetRoute(snapshot))
             .Select(snapshot => snapshot!)
             .OrderByDescending(snapshot => snapshot.IsSelected)
             .ThenByDescending(snapshot => snapshot.IsStarred)
             .ThenBy(snapshot => snapshot.IsBroken)
             .ThenBy(snapshot => snapshot.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
+    }
+
+    private bool IsSnapshotCompatibleWithDownloadTargetRoute(InstanceSelectionSnapshot snapshot)
+    {
+        if (!snapshot.IsServer)
+        {
+            return true;
+        }
+
+        var targetRoute = _currentRoute.Page == LauncherFrontendPageKey.CompDetail
+            ? _selectedCommunityProjectOriginSubpage
+            : _currentRoute.Subpage;
+
+        return targetRoute switch
+        {
+            LauncherFrontendSubpageKey.DownloadResourcePack or LauncherFrontendSubpageKey.DownloadShader => false,
+            LauncherFrontendSubpageKey.DownloadMod =>
+                FrontendServerStorageService.TryLoadServerInstance(snapshot.Directory)?.Metadata.CoreKind is
+                    PCL.Core.Minecraft.Server.MinecraftServerCoreKind.Fabric
+                    or PCL.Core.Minecraft.Server.MinecraftServerCoreKind.ForgeArgs
+                    or PCL.Core.Minecraft.Server.MinecraftServerCoreKind.CustomJar,
+            _ => true
+        };
     }
 
     private bool TryGetCommunityProjectInstallRelease(out FrontendCommunityProjectReleaseEntry entry)

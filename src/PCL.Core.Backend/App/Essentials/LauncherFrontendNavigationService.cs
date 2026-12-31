@@ -79,6 +79,7 @@ public static class LauncherFrontendNavigationService
                 CreateSidebarGroup(
                     LauncherFrontendPageKey.Download,
                     LauncherFrontendSubpageKey.DownloadInstall,
+                    LauncherFrontendSubpageKey.DownloadServer,
                     LauncherFrontendSubpageKey.DownloadMod,
                     LauncherFrontendSubpageKey.DownloadPack,
                     LauncherFrontendSubpageKey.DownloadDataPack,
@@ -423,6 +424,7 @@ public enum LauncherFrontendSubpageKey
     DownloadLiteLoader = 16,
     DownloadLabyMod = 17,
     DownloadLegacyFabric = 18,
+    DownloadServer = 19,
     SetupLaunch = 101,
     SetupUI = 102,
     SetupGameManage = 103,

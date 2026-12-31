@@ -117,9 +117,17 @@ internal sealed partial class LauncherViewModel
 
     private string GetDisplayedLaunchInstanceName()
     {
-        return _hasOptimisticLaunchInstanceName
-            ? _optimisticLaunchInstanceName
-            : _launchComposition.InstanceName;
+        if (_hasOptimisticLaunchInstanceName)
+        {
+            return _optimisticLaunchInstanceName;
+        }
+
+        if (_instanceComposition?.Selection is { HasSelection: true, InstanceName.Length: > 0 } selection)
+        {
+            return selection.InstanceName;
+        }
+
+        return _launchComposition.InstanceName;
     }
 
     private void RaiseLaunchInstanceDisplayProperties()
@@ -138,6 +146,7 @@ internal sealed partial class LauncherViewModel
         int refreshVersion,
         bool suppressInstanceSelectionSurfaceRefresh)
     {
+        var dispatcher = Dispatcher.UIThread;
         try
         {
             await Task.Yield();
@@ -154,7 +163,7 @@ internal sealed partial class LauncherViewModel
                 return;
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 if (refreshVersion != Volatile.Read(ref _instanceSelectionRefreshVersion))
                 {
@@ -163,6 +172,8 @@ internal sealed partial class LauncherViewModel
 
                 _instanceComposition = refreshedState.InstanceComposition;
                 _instanceCompositionLoadMode = loadMode;
+                SyncSelectedServerInstanceFromComposition();
+                RefreshLauncherState(string.Empty);
                 SetInstanceResourceLoading(false);
                 ReloadToolsComposition();
                 ReloadVersionSavesComposition();
@@ -204,7 +215,7 @@ internal sealed partial class LauncherViewModel
                 return;
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await dispatcher.InvokeAsync(() =>
             {
                 SetInstanceResourceLoading(false);
                 AddFailureActivity(LT("shell.instance_select.activities.refresh_failure"), ex.Message);

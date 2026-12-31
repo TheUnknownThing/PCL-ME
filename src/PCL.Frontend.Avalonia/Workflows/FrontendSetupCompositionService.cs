@@ -513,6 +513,7 @@ internal static class FrontendSetupCompositionService
                 i18n.T("setup.ui.hidden_features.groups.main_pages"),
                 [
                     CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.download"), "UiHiddenPageDownload"),
+                    CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.download_server"), "UiHiddenDownloadServer"),
                     CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.setup"), "UiHiddenPageSetup"),
                     CreateUiToggle(localConfig, i18n.T("setup.ui.hidden_features.items.tools"), "UiHiddenPageTools")
                 ]),

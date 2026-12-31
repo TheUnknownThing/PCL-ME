@@ -46,7 +46,9 @@ internal sealed partial class LauncherViewModel
             return;
         }
 
-        var savesDirectory = Path.Combine(_instanceComposition.Selection.IndieDirectory, "saves");
+        var savesDirectory = _instanceComposition.Selection.IsServer
+            ? _instanceComposition.Selection.IndieDirectory
+            : Path.Combine(_instanceComposition.Selection.IndieDirectory, "saves");
         Directory.CreateDirectory(savesDirectory);
 
         var importedTargets = new List<string>();

@@ -47,6 +47,11 @@ internal sealed partial class LauncherViewModel
                     "F1 m 11.293 11.293 l -3 3 a 1 1 0 0 0 0 1.41406 a 1 1 0 0 0 1.41406 0 L 12 13.4141 l 2.29297 2.29297 a 1 1 0 0 0 1.41406 0 a 1 1 0 0 0 0 -1.41406 l -3 -3 a 1.0001 1.0001 0 0 0 -1.41406 0 z M 12 11 a 1 1 0 0 0 -1 1 v 6 a 1 1 0 0 0 1 1 a 1 1 0 0 0 1 -1 V 12 A 1 1 0 0 0 12 11 Z M 14 1 a 1 1 0 0 0 -1 1 v 5 c 0 1.09272 0.907275 2 2 2 h 5 A 1 1 0 0 0 21 8 A 1 1 0 0 0 20 7 H 15 V 2 A 1 1 0 0 0 14 1 Z M 6 1 C 4.35499 1 3 2.35499 3 4 v 16 c 0 1.64501 1.35499 3 3 3 h 12 c 1.64501 0 3 -1.35499 3 -3 V 8.00195 V 8 C 21.001 7.09394 20.6387 6.22279 19.9961 5.58398 L 16.4121 2 L 16.4101 1.99805 C 15.7718 1.35838 14.9038 0.999054 14 1 Z m 0 2 h 8 a 1.0001 1.0001 0 0 0 0.002 0 c 0.373356 -0.0006051 0.730614 0.147632 0.994141 0.412109 a 1.0001 1.0001 0 0 0 0 0.00195 l 3.58789 3.58789 a 1.0001 1.0001 0 0 0 0.0039 0.00195 C 18.8531 7.26753 19.0006 7.62412 19 7.99805 A 1.0001 1.0001 0 0 0 19 8 v 12 c 0 0.564129 -0.435871 1 -1 1 H 6 C 5.43587 21 5 20.5641 5 20 V 4 C 5 3.43587 5.43587 3 6 3 Z",
                     _importInstanceSelectionPackCommand),
                 CreateInstanceSelectionShortcutEntry(
+                    LT("shell.instance_select.shortcuts.import_server.title"),
+                    LT("shell.instance_select.shortcuts.import_server.description"),
+                    "M12.653 8.008A1.5 1.5 0 0 1 14 9.5v2l-.008.153a1.5 1.5 0 0 1-1.339 1.34L12.5 13h-10l-.153-.008a1.5 1.5 0 0 1-1.34-1.339L1 11.5v-2a1.5 1.5 0 0 1 1.347-1.492L2.5 8h10zM2.5 9a.5.5 0 0 0-.5.5v2a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 0-.5-.5zm1 1a.5.5 0 1 1 0 1a.5.5 0 0 1 0-1m9.153-7.992A1.5 1.5 0 0 1 14 3.5v2l-.008.153a1.5 1.5 0 0 1-1.339 1.34L12.5 7h-10l-.153-.008a1.5 1.5 0 0 1-1.34-1.339L1 5.5v-2a1.5 1.5 0 0 1 1.347-1.492L2.5 2h10zM2.5 3a.5.5 0 0 0-.5.5v2a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 0-.5-.5zm1 1a.5.5 0 1 1 0 1a.5.5 0 0 1 0-1",
+                    new ActionCommand(() => _ = PromptAndImportServerFromInstanceSelectionAsync())),
+                CreateInstanceSelectionShortcutEntry(
                     LT("shell.instance_select.shortcuts.trash.title"),
                     LT("shell.instance_select.shortcuts.trash.description"),
                     PclIcons.FolderOutline.Data,
@@ -347,6 +352,14 @@ internal sealed partial class LauncherViewModel
     private async Task DeleteInstanceSelectionEntryAsync(InstanceSelectionSnapshot entry)
     {
         var activityTitle = LT("shell.instance_select.delete.activity");
+        if (IsServerInstanceDirectoryRunning(entry.Directory))
+        {
+            var busyMsg = LT("shell.tools.server.messages.stop_before_modify");
+            AvaloniaHintBus.Show(busyMsg, AvaloniaHintTheme.Info);
+            AddActivity(activityTitle, busyMsg);
+            return;
+        }
+
         try
         {
             var showIndieWarning = _instanceComposition.Selection.HasSelection
@@ -399,6 +412,60 @@ internal sealed partial class LauncherViewModel
         }
 
         var instanceConfig = FrontendRuntimePaths.OpenInstanceConfigProvider(directory, createDirectoryIfMissing: false);
+        var customInfo = ReadValue(
+            instanceConfig,
+            "VersionArgumentInfo",
+            ReadValue(instanceConfig, "CustomInfo", string.Empty));
+
+        if (FrontendServerStorageService.TryLoadServerInstance(directory) is { } serverProfile)
+        {
+            var serverTags = new List<string>();
+            if (ReadValue(instanceConfig, "IsStar", false))
+            {
+                serverTags.Add(LT("shell.instance_select.tags.favorite"));
+            }
+
+            serverTags.Add(LT("shell.instance_select.tags.server"));
+            var coreLabel = FrontendInstanceCompositionService.ResolveServerCoreDisplayLabel(serverProfile.Metadata, _i18n);
+            if (!string.IsNullOrWhiteSpace(coreLabel))
+            {
+                serverTags.Add(coreLabel);
+            }
+
+            var serverSubtitleParts = new List<string>
+            {
+                $"Minecraft {serverProfile.Metadata.MinecraftVersion}",
+                coreLabel,
+                $":{serverProfile.Properties.ServerPort}"
+            };
+            if (!string.IsNullOrWhiteSpace(customInfo))
+            {
+                serverSubtitleParts.Add(customInfo.Trim());
+            }
+
+            var serverDetail = LT(
+                "shell.instance_select.detail.last_modified",
+                ("path", serverProfile.Metadata.DirectoryPath),
+                ("time", Directory.GetLastWriteTime(directory).ToString("yyyy-MM-dd HH:mm")));
+
+            return new InstanceSelectionSnapshot(
+                name,
+                string.Join(" • ", serverSubtitleParts),
+                serverDetail,
+                serverTags,
+                string.Equals(name, selectedInstance, StringComparison.OrdinalIgnoreCase),
+                ReadValue(instanceConfig, "IsStar", false),
+                IsBroken: false,
+                directory,
+                ReadValue(instanceConfig, "DisplayType", 0),
+                serverProfile.Metadata.MinecraftVersion,
+                coreLabel,
+                string.IsNullOrWhiteSpace(customInfo) ? null : customInfo.Trim(),
+                ReadValue(instanceConfig, "LogoCustom", false),
+                ReadValue(instanceConfig, "Logo", string.Empty),
+                IsServer: true);
+        }
+
         var manifestPath = FrontendVersionManifestPathResolver.ResolveManifestPathFromInstanceDirectory(directory, name);
         var manifest = ParseInstanceManifest(manifestPath);
         var tags = new List<string>();
@@ -434,10 +501,6 @@ internal sealed partial class LauncherViewModel
             subtitleParts.Add(manifest.LoaderLabel);
         }
 
-        var customInfo = ReadValue(
-            instanceConfig,
-            "VersionArgumentInfo",
-            ReadValue(instanceConfig, "CustomInfo", string.Empty));
         if (!string.IsNullOrWhiteSpace(customInfo))
         {
             subtitleParts.Add(customInfo.Trim());
@@ -669,6 +732,17 @@ internal sealed partial class LauncherViewModel
             return "RedstoneBlock.png";
         }
 
+        if (entry.IsServer)
+        {
+            return entry.LoaderLabel switch
+            {
+                "Fabric" => "Fabric.png",
+                "NeoForge" => "NeoForge.png",
+                "Forge" => "Anvil.png",
+                _ => "CommandBlock.png"
+            };
+        }
+
         return entry.LoaderLabel switch
         {
             "Forge" => "Anvil.png",
@@ -687,6 +761,16 @@ internal sealed partial class LauncherViewModel
         if (entry.IsBroken)
         {
             return "error";
+        }
+
+        if (entry.IsServer)
+        {
+            return entry.DisplayType switch
+            {
+                3 => "hidden",
+                4 => "rarely-used",
+                _ => "server"
+            };
         }
 
         return entry.DisplayType switch
@@ -708,6 +792,7 @@ internal sealed partial class LauncherViewModel
 
         return key switch
         {
+            "server" => LT("shell.instance_select.groups.servers"),
             "api" => ResolveApiInstanceGroupTitle(entries),
             "error" => LT("shell.instance_select.groups.error"),
             "hidden" => LT("shell.instance_select.groups.hidden"),
@@ -791,9 +876,10 @@ internal sealed partial class LauncherViewModel
             var value when value == LT("shell.instance_select.groups.loaders.cleanroom") => 7,
             var value when value == LT("shell.instance_select.groups.loaders.labymod") => 8,
             var value when value == LT("shell.instance_select.groups.api_installable") => 9,
-            var value when value == LT("shell.instance_select.groups.rarely_used") => 10,
-            var value when value == LT("shell.instance_select.groups.error") => 11,
-            var value when value == LT("shell.instance_select.groups.hidden") => 12,
+            var value when value == LT("shell.instance_select.groups.servers") => 10,
+            var value when value == LT("shell.instance_select.groups.rarely_used") => 11,
+            var value when value == LT("shell.instance_select.groups.error") => 12,
+            var value when value == LT("shell.instance_select.groups.hidden") => 13,
             _ => 99
         };
     }

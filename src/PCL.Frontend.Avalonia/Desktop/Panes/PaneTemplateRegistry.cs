@@ -19,6 +19,7 @@ internal static class PaneTemplateRegistry
         RegisterTemplate<InstanceSelectRightPaneViewModel, InstanceSelectRightPaneView>,
         RegisterTemplate<TaskManagerRightPaneViewModel, TaskManagerRightPaneView>,
         RegisterTemplate<DownloadInstallRightPaneViewModel, DownloadInstallRightPaneView>,
+        RegisterTemplate<DownloadServerRightPaneViewModel, DownloadServerRightPaneView>,
         RegisterTemplate<DownloadCatalogRightPaneViewModel, DownloadCatalogRightPaneView>,
         RegisterTemplate<DownloadResourceRightPaneViewModel, DownloadResourceRightPaneView>,
         RegisterTemplate<DownloadFavoritesRightPaneViewModel, DownloadFavoritesRightPaneView>,
@@ -52,6 +53,7 @@ internal static class PaneTemplateRegistry
         {
             [StandardRightPaneKind.Generic] = static (launcher, descriptor) => new SharedRouteRightPaneViewModel(launcher, descriptor),
             [StandardRightPaneKind.DownloadInstall] = static (launcher, descriptor) => new DownloadInstallRightPaneViewModel(launcher, descriptor),
+            [StandardRightPaneKind.DownloadServer] = static (launcher, descriptor) => new DownloadServerRightPaneViewModel(launcher, descriptor),
             [StandardRightPaneKind.DownloadCatalog] = static (launcher, descriptor) => new DownloadCatalogRightPaneViewModel(launcher, descriptor),
             [StandardRightPaneKind.DownloadResource] = static (launcher, descriptor) => new DownloadResourceRightPaneViewModel(launcher, descriptor),
             [StandardRightPaneKind.DownloadFavorites] = static (launcher, descriptor) => new DownloadFavoritesRightPaneViewModel(launcher, descriptor),

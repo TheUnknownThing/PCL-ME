@@ -122,6 +122,9 @@ shell:
       tools_extensions:
         title: "擴充"
         summary: "管理擴充及其設定。"
+      download_server:
+        title: 服核置備
+        summary: 取或納私服實例，歸於啟動之列以共轄之。
       setup_launcher_misc:
         title: 雜項
         summary: 調零散之啟動器行。
@@ -593,6 +596,7 @@ shell:
         quilt: Quilt
       rarely_used: 較少用
       regular: 常規
+      servers: 私服
     left:
       folders: 夾
       shortcuts: 捷操
@@ -639,6 +643,9 @@ shell:
         pick_title: 擇整合包壓縮檔
         task_queued: 已加入任務佇列：{task}
         title: 匯入整合包
+      import_server:
+        description: 納既有之服核 JAR 或繫外部 Forge/NeoForge 私服目錄。
+        title: 納私服
       trash:
         description: 啟系統回收站以管實例夾之刪。
         title: 啟回收站
@@ -650,6 +657,7 @@ shell:
       favorite: 收藏
       hidden: 隱藏
       rarely_used: 較少用
+      server: 私服
     tasks:
       install_modpack: 整合包安裝：{name}
   task_manager:
@@ -856,7 +864,136 @@ shell:
             message: PCL 已為汝啟遊戲 {count} 次矣。
             title: 覽啟動計數
             tooltip: 覽啟動器啟遊戲之次數。
+          quick_server:
+            title: 一鍵啟服
+            tooltip: 啟私服管理與樞機之頁。
         unsupported: 此百寶箱操作於 Avalonia 前端暫未支。
+    server:
+      cards:
+        create: 取而置備私服
+        import: 納既有私服
+        manage: 私服樞機
+        console: 即時詔令臺
+        settings: 私服規制
+      create:
+        description: 自取原版、Paper、Fabric 之服核而置為私服實例，歸於當下遊戲目錄。
+        import_description: 納既有之服核 JAR，或直繫外部私服目錄（含 Forge/NeoForge，毋庸移其世界舊檔）。
+        name_label: 私服之名
+        name_default: 吾之私服
+        core_label: 服核種類
+        version_label: 版次
+        port_label: 端口
+        memory_label: 極限內存 (MB)
+        level_name_label: 世界目錄 (level-name)
+        online_mode_label: 核驗正版名籍 (online-mode)
+        eula_label: 吾已閱並允 Minecraft EULA 之約 (https://aka.ms/MinecraftEULA)
+        install_only_button: 置備私服
+        start_button: 置備並即啟
+        import_jar_button: 納服核 JAR
+        import_folder_button: 納私服目錄
+      cores:
+        vanilla: Vanilla 原版
+        paper: Paper 插件服
+        fabric: Fabric 模組服
+        custom_jar: 自定服核
+        forge_args: Forge / NeoForge
+      manage:
+        server_label: 當下私服
+        local_address_label: 本機直連之址
+        lan_address_label: 近網同遊之址
+        lan_unavailable: 未得近網之址
+        start_button: 一鍵啟服
+        stop_button: 止息私服
+        force_stop_button: 強行斷止
+        restart_button: 一鍵復啟
+        rename_button: 易其名
+        join_client_button: 啟端直入
+        copy_address_button: 錄其址
+        open_folder_button: 啟其目錄
+        open_world_button: 世界目錄
+        export_script_button: 製啟服腳本
+        delete_button: 刪削
+        background_running_banner: 私服「{name}」方行於幕後。
+        switch_to_running_button: 詣詔令臺
+      status:
+        stopped: 已止
+        preparing: 籌備中
+        starting: 方啟
+        running: 行運中
+        stopping: 方止
+        faulted: 異常而止
+      console:
+        empty: 私服既啟，諸般日誌將顯於此。
+        command_watermark: 書詔令於此（若 list、op Steve，毋庸冠以 /）...
+        send_button: 遣令
+        clear_button: 滌清
+        view_diagnostics_button: 閱崩潰與日誌
+        export_diagnostics_button: 錄診斷卷 (.zip)
+      settings:
+        java_label: Java 運行環境
+        java_auto: 自擇相宜之 Java（若缺則可自取）
+        port_label: 端口
+        memory_label: 內存 (MB)
+        max_players_label: 人數上限
+        gamemode_label: 常設玩法
+        difficulty_label: 難易
+        level_name_label: 世界目錄 (level-name)
+        motd_label: 私服題辭
+        jvm_args_label: 額外 JVM 參數
+        online_mode_label: 核驗正版名籍 (online-mode)
+        eula_label: 允 Minecraft EULA 之約 (eula=true)
+        save_button: 存其規制
+      gamemodes:
+        survival: 生存
+        creative: 創世
+        adventure: 遊歷
+        spectator: 觀局
+      difficulties:
+        peaceful: 太平
+        easy: 平易
+        normal: 尋常
+        hard: 艱險
+      dialogs:
+        eula:
+          title: 允 Minecraft EULA 之約
+          message: 凡欲啟 Minecraft 私服，必先允 Mojang 之約 (https://aka.ms/MinecraftEULA)。苟允之，當書 eula=true 而續行。
+          accept_button: 允而續行
+        missing_java:
+          title: 未得相宜之 Java
+          message: 未見與 Minecraft {mc_version} 相契之 Java。欲令啟動器自取 Java {java_version} 而置備之乎？
+          download_button: 取 Java {java_version}
+        delete:
+          title: 除削私服
+          message: 果欲除私服「{name}」乎？凡託管於 {path} 之檔皆將銷毀（外納之目錄則僅解其繫）。
+        rename:
+          title: 易私服之名
+          prompt: 請書此私服之新名：
+        import_jar_title: 擇服核 JAR 檔
+        import_folder_title: 擇既有之私服目錄
+        pick_client_prompt: 請擇欲啟而直入此私服之客戶端實例：
+      diagnostics:
+        banner_text: 察見異常或崩潰之錄：{headline}
+        dialog_title: 私服診斷錄 — {name}
+        empty: 此私服目錄尚無崩潰之錄或舊誌。
+      messages:
+        created: 已創私服「{name}」。
+        imported: 已納私服「{name}」。
+        saved: 已存「{name}」之規制。
+        renamed: 已易私服之名為「{name}」。
+        restarting: 方復啟私服「{name}」...
+        script_exported: 已製啟服腳本：{path}
+        diagnostics_exported: 已錄私服診斷卷：{path}
+        address_copied: 已錄其址：{address}
+        started: 方啟私服「{name}」...
+        ready: 私服既成，可由 {address} 入！
+        port_bind_failed: 端口 {port} 已有他用，請易之再試。
+        stopped: 私服「{name}」已止。
+        deleted: 已除私服「{name}」。
+        another_running: 私服「{name}」方行，請先止之而後啟他服。
+        no_client_instance: 請先擇定或置備客戶端實例，方得啟端直入。
+        stop_before_modify: 私服方行，請先止息之，而後易名或除削。
+      tasks:
+        download_core_title: 取 {core} 服核 ({version})
   startup:
     migration_warnings:
       title: 設檔遷移失敗
@@ -1764,6 +1901,7 @@ setup:
         setup_update: 軟件更新
         tools: 工具
         tools_help: 幫助
+        download_server: 服核置備
         tools_test: 百寶箱
       reactions:
         hidden: 已隱藏 {title}。
