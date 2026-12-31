@@ -122,6 +122,9 @@ internal sealed partial class LauncherActionService
         var totalFileCount = effectiveTransferPlan.FilesToDownload.Count;
         var completedFileCount = 0;
         var downloadedBytes = 0L;
+        var speedWindowBytes = 0L;
+        var speedWindowStartedAt = Environment.TickCount64;
+        var currentSpeedBytesPerSecond = 0d;
         onProgress?.Invoke(new FrontendJavaRuntimeInstallProgressSnapshot(
             FrontendJavaRuntimeInstallPhase.Prepare,
             string.Empty,
@@ -133,8 +136,7 @@ internal sealed partial class LauncherActionService
         foreach (var file in effectiveTransferPlan.FilesToDownload)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var lastReportedBytes = 0L;
-            var lastReportedAt = Environment.TickCount64;
+            var lastFileTransferredBytes = 0L;
             DownloadJavaRuntimeFile(
                 file,
                 downloadProvider,
@@ -143,16 +145,20 @@ internal sealed partial class LauncherActionService
                 transferOptions.MaxFileDownloadAttempts,
                 transferredBytes =>
                 {
+                    var deltaBytes = Math.Max(0L, transferredBytes - lastFileTransferredBytes);
+                    lastFileTransferredBytes = transferredBytes;
+                    speedWindowBytes += deltaBytes;
+
                     var now = Environment.TickCount64;
-                    if (now - lastReportedAt < 250)
+                    if (now - speedWindowStartedAt < 250)
                     {
                         return;
                     }
 
-                    var elapsedSeconds = Math.Max((now - lastReportedAt) / 1000d, 0.001d);
-                    var speed = (transferredBytes - lastReportedBytes) / elapsedSeconds;
-                    lastReportedBytes = transferredBytes;
-                    lastReportedAt = now;
+                    var elapsedSeconds = Math.Max((now - speedWindowStartedAt) / 1000d, 0.001d);
+                    currentSpeedBytesPerSecond = speedWindowBytes / elapsedSeconds;
+                    speedWindowBytes = 0L;
+                    speedWindowStartedAt = now;
                     onProgress?.Invoke(new FrontendJavaRuntimeInstallProgressSnapshot(
                         FrontendJavaRuntimeInstallPhase.Download,
                         file.RelativePath,
@@ -160,11 +166,21 @@ internal sealed partial class LauncherActionService
                         totalFileCount,
                         downloadedBytes + transferredBytes,
                         effectiveTransferPlan.DownloadBytes,
-                        speed));
+                        currentSpeedBytesPerSecond));
                 },
                 cancellationToken);
+            var remainingFileBytes = Math.Max(0L, file.Size - lastFileTransferredBytes);
+            speedWindowBytes += remainingFileBytes;
             downloadedBytes += file.Size;
             completedFileCount++;
+            var completedAt = Environment.TickCount64;
+            if (completedAt - speedWindowStartedAt >= 250 || (currentSpeedBytesPerSecond <= 0d && speedWindowBytes > 0 && completedAt > speedWindowStartedAt))
+            {
+                var elapsedSeconds = Math.Max((completedAt - speedWindowStartedAt) / 1000d, 0.001d);
+                currentSpeedBytesPerSecond = speedWindowBytes / elapsedSeconds;
+                speedWindowBytes = 0L;
+                speedWindowStartedAt = completedAt;
+            }
             onProgress?.Invoke(new FrontendJavaRuntimeInstallProgressSnapshot(
                 FrontendJavaRuntimeInstallPhase.Download,
                 file.RelativePath,
@@ -172,7 +188,7 @@ internal sealed partial class LauncherActionService
                 totalFileCount,
                 downloadedBytes,
                 effectiveTransferPlan.DownloadBytes,
-                0d));
+                currentSpeedBytesPerSecond));
         }
 
         onProgress?.Invoke(new FrontendJavaRuntimeInstallProgressSnapshot(

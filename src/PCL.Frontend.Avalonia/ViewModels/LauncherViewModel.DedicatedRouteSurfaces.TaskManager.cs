@@ -1,51 +1,71 @@
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Runtime.InteropServices;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using PCL.Core.App.Configuration.Storage;
 using PCL.Core.App.Essentials;
 using PCL.Core.App.Tasks;
-using PCL.Frontend.Avalonia.Desktop.Controls;
-using PCL.UI.Icons;
 using PCL.Frontend.Avalonia.Workflows;
 
 namespace PCL.Frontend.Avalonia.ViewModels;
 
 internal sealed partial class LauncherViewModel
 {
+    private static bool IsTaskVisibleInTaskManager(TaskModel task)
+    {
+        return task.State is TaskState.Running or TaskState.Waiting or TaskState.Failed;
+    }
+
+    private static bool HasVisibleTaskManagerTasks()
+    {
+        return TaskCenter.Tasks.Any(IsTaskVisibleInTaskManager);
+    }
+
     private void RefreshTaskManagerSurface()
     {
         SyncTaskSubscriptions();
-        var now = DateTimeOffset.UtcNow;
 
         var tasks = TaskCenter.Tasks.ToArray();
-        var orderedTasks = tasks
+        var visibleTasks = tasks
+            .Where(IsTaskVisibleInTaskManager)
             .OrderByDescending(task => task.State == TaskState.Running)
             .ThenByDescending(task => task.State == TaskState.Waiting)
             .ThenBy(task => task.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
+        var activeTasks = visibleTasks
+            .Where(task => task.State is TaskState.Running or TaskState.Waiting)
+            .ToArray();
+
         _taskManagerWaitingCount = tasks.Count(task => task.State == TaskState.Waiting);
         _taskManagerRunningCount = tasks.Count(task => task.State == TaskState.Running);
         _taskManagerFinishedCount = tasks.Count(task => task.State == TaskState.Success || task.State == TaskState.Canceled);
         _taskManagerFailedCount = tasks.Count(task => task.State == TaskState.Failed);
 
-        SyncTaskManagerEntries(orderedTasks, now);
+        SyncTaskManagerEntries(visibleTasks);
 
-        var primaryTask = orderedTasks.FirstOrDefault();
+        var primaryTask = activeTasks.FirstOrDefault() ?? visibleTasks.FirstOrDefault();
+        var progressiveActiveTasks = activeTasks.Where(task => task.SupportProgress).ToArray();
+        var zeroSpeedText = T("launch.dialog.download_speed.zero");
+        var activeSpeedTask = activeTasks.FirstOrDefault(task =>
+            !string.IsNullOrWhiteSpace(task.SpeedText)
+            && !string.Equals(task.SpeedText, zeroSpeedText, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(task.SpeedText, "0 B/s", StringComparison.OrdinalIgnoreCase));
+        var remainingFiles = activeTasks
+            .Where(task => task.RemainingFileCount.HasValue)
+            .Sum(task => Math.Max(0, task.RemainingFileCount!.Value));
+
         _taskManagerActiveTaskTitle = primaryTask?.Title ?? LT("shell.task_manager.summary.none");
-        _taskManagerOverallProgress = primaryTask?.SupportProgress == true
-            ? Math.Clamp(primaryTask.Progress, 0d, 1d)
-            : tasks.Length == 0
-                ? 1d
+        _taskManagerOverallProgress = activeTasks.Length == 0
+            ? (visibleTasks.Length == 0 ? 1d : 0d)
+            : progressiveActiveTasks.Length > 0
+                ? Math.Clamp(progressiveActiveTasks.Average(task => task.Progress), 0d, 1d)
                 : 0d;
-        _taskManagerDownloadSpeedText = string.IsNullOrWhiteSpace(primaryTask?.SpeedText)
-            ? "0 B/s"
-            : primaryTask.SpeedText;
-        _taskManagerRemainingFilesText = primaryTask?.RemainingFileCount?.ToString() ?? "0";
-        UpdateTaskManagerHeartbeatState();
+        _taskManagerDownloadSpeedText = activeTasks.Length == 0
+            ? zeroSpeedText
+            : !string.IsNullOrWhiteSpace(activeSpeedTask?.SpeedText)
+                ? activeSpeedTask.SpeedText
+                : !string.IsNullOrWhiteSpace(primaryTask?.SpeedText)
+                    ? primaryTask.SpeedText
+                    : zeroSpeedText;
+        _taskManagerRemainingFilesText = activeTasks.Length == 0 ? "0" : remainingFiles.ToString();
 
         RaisePropertyChanged(nameof(HasTaskManagerEntries));
         RaisePropertyChanged(nameof(HasNoTaskManagerEntries));
@@ -69,13 +89,60 @@ internal sealed partial class LauncherViewModel
         RaisePropertyChanged(nameof(ShowTaskManagerShortcutButton));
         RaisePropertyChanged(nameof(ShowBottomRightExtraButtons));
         RefreshDynamicUtilityEntries();
+
+        UpdateTaskManagerAutoCloseState(visibleTasks.Length);
     }
 
-    private TaskManagerEntryViewModel CreateTaskManagerEntry(TaskModel task, DateTimeOffset now)
+    private void UpdateTaskManagerAutoCloseState(int visibleTaskCount)
+    {
+        if (!ShowTaskManagerSurface)
+        {
+            _taskManagerShouldAutoCloseWhenEmpty = false;
+            return;
+        }
+
+        if (visibleTaskCount > 0)
+        {
+            _taskManagerShouldAutoCloseWhenEmpty = true;
+            return;
+        }
+
+        if (!_taskManagerShouldAutoCloseWhenEmpty || _taskManagerAutoCloseQueued)
+        {
+            return;
+        }
+
+        _taskManagerAutoCloseQueued = true;
+        Dispatcher.UIThread.Post(CloseTaskManagerSurface);
+    }
+
+    private void CloseTaskManagerSurface()
+    {
+        _taskManagerAutoCloseQueued = false;
+        if (!ShowTaskManagerSurface || HasVisibleTaskManagerTasks())
+        {
+            return;
+        }
+
+        _taskManagerShouldAutoCloseWhenEmpty = false;
+        if (_currentNavigation?.BackTarget?.Route is not null)
+        {
+            NavigateBack();
+            return;
+        }
+
+        var launchRoute = new LauncherFrontendRoute(LauncherFrontendPageKey.Launch);
+        NavigateTo(
+            launchRoute,
+            LauncherLocalizationService.DescribeReturnedHome(launchRoute, _i18n),
+            RouteNavigationBehavior.Reset);
+    }
+
+    private TaskManagerEntryViewModel CreateTaskManagerEntry(TaskModel task)
     {
         if (_taskManagerEntryLookup.TryGetValue(task, out var existingEntry))
         {
-            UpdateTaskManagerEntry(existingEntry, task, now);
+            UpdateTaskManagerEntry(existingEntry, task);
             return existingEntry;
         }
 
@@ -98,40 +165,49 @@ internal sealed partial class LauncherViewModel
                 task.State is TaskState.Success or TaskState.Canceled or TaskState.Failed),
             new ActionCommand(() => task.Pause.Execute(null), () => task.Pause.CanExecute(null)));
         _taskManagerEntryLookup[task] = entry;
-        UpdateTaskManagerEntry(entry, task, now);
+        UpdateTaskManagerEntry(entry, task);
         return entry;
     }
 
-    private void UpdateTaskManagerEntry(TaskManagerEntryViewModel entry, TaskModel task, DateTimeOffset now)
+    private void UpdateTaskManagerEntry(TaskManagerEntryViewModel entry, TaskModel task)
     {
         var canCancel = (task.State is TaskState.Waiting or TaskState.Running) && task.Cancel.CanExecute(null);
         var canDismiss = task.State is TaskState.Success or TaskState.Canceled or TaskState.Failed;
+        var summary = task.State switch
+        {
+            TaskState.Waiting => string.IsNullOrWhiteSpace(task.StateMessage)
+                ? LT("shell.task_manager.placeholders.waiting_state_message")
+                : task.StateMessage,
+            TaskState.Running => string.IsNullOrWhiteSpace(task.StateMessage) || string.Equals(task.StateMessage, task.Title, StringComparison.Ordinal)
+                ? string.Empty
+                : task.StateMessage,
+            TaskState.Failed => string.IsNullOrWhiteSpace(task.StateMessage)
+                ? MapTaskStateLabel(task.State)
+                : task.StateMessage,
+            _ => string.Empty
+        };
 
         entry.Update(
             task.Title,
             task.State,
             MapTaskStateLabel(task.State),
-            string.IsNullOrWhiteSpace(task.StateMessage) ? LT("shell.task_manager.placeholders.waiting_state_message") : task.StateMessage,
-            BuildTaskActivityText(task, now),
+            summary,
             task.SupportProgress
                 ? (string.IsNullOrWhiteSpace(task.ProgressText)
-                    ? $"{Math.Round(task.Progress * 100, 1, MidpointRounding.AwayFromZero)}%"
+                    ? $"{Math.Round(task.Progress * 100, 1, MidpointRounding.AwayFromZero):0.#}%"
                     : task.ProgressText)
-                : LT("shell.task_manager.placeholders.no_progress"),
+                : string.Empty,
             task.Progress,
             task.SupportProgress,
             string.IsNullOrWhiteSpace(task.SpeedText) ? "0 B/s" : task.SpeedText,
             task.RemainingFileCount?.ToString() ?? "0",
             task.Children.Count,
-            task.Children.Select(child => CreateTaskManagerStageEntry(child, now)).ToArray(),
-            LT("shell.task_manager.labels.install_progress"),
-            LT("shell.task_manager.labels.current_speed", ("speed", string.IsNullOrWhiteSpace(task.SpeedText) ? "0 B/s" : task.SpeedText)),
-            LT("shell.task_manager.labels.remaining_files", ("count", task.RemainingFileCount?.ToString() ?? "0")),
+            task.Children.Select(CreateTaskManagerStageEntry).ToArray(),
             canCancel || canDismiss,
             task.Pause.CanExecute(null));
     }
 
-    private void SyncTaskManagerEntries(IReadOnlyList<TaskModel> orderedTasks, DateTimeOffset now)
+    private void SyncTaskManagerEntries(IReadOnlyList<TaskModel> orderedTasks)
     {
         var activeTaskSet = orderedTasks.ToHashSet();
         foreach (var staleTask in _taskManagerEntryLookup.Keys.Where(task => !activeTaskSet.Contains(task)).ToArray())
@@ -140,7 +216,7 @@ internal sealed partial class LauncherViewModel
         }
 
         var desiredEntries = orderedTasks
-            .Select(task => CreateTaskManagerEntry(task, now))
+            .Select(CreateTaskManagerEntry)
             .ToArray();
         var desiredEntrySet = desiredEntries.ToHashSet();
 
@@ -176,7 +252,7 @@ internal sealed partial class LauncherViewModel
         }
     }
 
-    private TaskManagerStageEntryViewModel CreateTaskManagerStageEntry(TaskModel task, DateTimeOffset now)
+    private static TaskManagerStageEntryViewModel CreateTaskManagerStageEntry(TaskModel task)
     {
         var indicator = task.State switch
         {
@@ -188,81 +264,14 @@ internal sealed partial class LauncherViewModel
             TaskState.Waiting => "···",
             _ => "·"
         };
-        var message = string.IsNullOrWhiteSpace(task.StateMessage) ? task.Title : task.StateMessage;
-        var activityText = BuildStageActivityText(task, now);
-        if (!string.IsNullOrWhiteSpace(activityText))
+        var message = task.State switch
         {
-            message = $"{message} • {activityText}";
-        }
-
-        return new TaskManagerStageEntryViewModel(indicator, task.Title, message);
-    }
-
-    private string BuildTaskActivityText(TaskModel task, DateTimeOffset now)
-    {
-        var activeDuration = now - task.StateSince;
-        var recentDuration = now - task.LastUpdatedAt;
-
-        return task.State switch
-        {
-            TaskState.Running => LT(
-                "shell.task_manager.activity.running",
-                ("duration", FormatTaskDuration(now - (task.StartedAt ?? task.StateSince))),
-                ("recent", FormatRecentActivity(recentDuration))),
-            TaskState.Waiting => LT("shell.task_manager.activity.waiting", ("duration", FormatTaskDuration(activeDuration))),
-            TaskState.Success => LT("shell.task_manager.activity.success", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - (task.StartedAt ?? task.CreatedAt)))),
-            TaskState.Canceled => LT("shell.task_manager.activity.canceled", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - (task.StartedAt ?? task.CreatedAt)))),
-            TaskState.Failed => LT("shell.task_manager.activity.failed", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - (task.StartedAt ?? task.CreatedAt)))),
+            TaskState.Running => string.IsNullOrWhiteSpace(task.StateMessage) ? string.Empty : task.StateMessage,
+            TaskState.Failed => string.IsNullOrWhiteSpace(task.StateMessage) ? string.Empty : task.StateMessage,
             _ => string.Empty
         };
-    }
 
-    private string BuildStageActivityText(TaskModel task, DateTimeOffset now)
-    {
-        return task.State switch
-        {
-            TaskState.Running => LT("shell.task_manager.stage.running", ("duration", FormatTaskDuration(now - task.StateSince))),
-            TaskState.Waiting => LT("shell.task_manager.stage.waiting"),
-            TaskState.Success => LT("shell.task_manager.stage.success", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - task.StateSince))),
-            TaskState.Canceled => LT("shell.task_manager.stage.canceled", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - task.StateSince))),
-            TaskState.Failed => LT("shell.task_manager.stage.failed", ("duration", FormatTaskDuration((task.FinishedAt ?? now) - task.StateSince))),
-            _ => string.Empty
-        };
-    }
-
-    private string FormatTaskDuration(TimeSpan duration)
-    {
-        if (duration < TimeSpan.Zero)
-        {
-            duration = TimeSpan.Zero;
-        }
-
-        if (duration.TotalHours >= 1d)
-        {
-            return LT("shell.task_manager.duration.hours_minutes", ("hours", (int)duration.TotalHours), ("minutes", duration.Minutes));
-        }
-
-        if (duration.TotalMinutes >= 1d)
-        {
-            return LT("shell.task_manager.duration.minutes_seconds", ("minutes", (int)duration.TotalMinutes), ("seconds", duration.Seconds));
-        }
-
-        return LT("shell.task_manager.duration.seconds", ("seconds", Math.Max(1, duration.Seconds)));
-    }
-
-    private string FormatRecentActivity(TimeSpan duration)
-    {
-        if (duration < TimeSpan.FromSeconds(2))
-        {
-            return LT("shell.task_manager.recent.just_now");
-        }
-
-        if (duration.TotalMinutes >= 1d)
-        {
-            return LT("shell.task_manager.recent.minutes_ago", ("minutes", (int)duration.TotalMinutes));
-        }
-
-        return LT("shell.task_manager.recent.seconds_ago", ("seconds", Math.Max(1, duration.Seconds)));
+        return new TaskManagerStageEntryViewModel(task.State, indicator, task.Title, message);
     }
 
     private string MapTaskStateLabel(TaskState state)
@@ -286,8 +295,17 @@ internal sealed partial class LauncherViewModel
 
     private void SyncTaskSubscriptions()
     {
-        var activeTasks = TaskCenter.Tasks.ToHashSet();
-        foreach (var staleTask in _observedTaskModels.Where(task => !activeTasks.Contains(task)).ToArray())
+        var observedModels = new HashSet<TaskModel>();
+        foreach (var task in TaskCenter.Tasks)
+        {
+            observedModels.Add(task);
+            foreach (var child in task.Children)
+            {
+                observedModels.Add(child);
+            }
+        }
+
+        foreach (var staleTask in _observedTaskModels.Where(task => !observedModels.Contains(task)).ToArray())
         {
             staleTask.PropertyChanged -= OnTaskModelPropertyChanged;
             staleTask.Children.CollectionChanged -= OnTaskChildrenChanged;
@@ -295,7 +313,7 @@ internal sealed partial class LauncherViewModel
             _taskManagerEntryLookup.Remove(staleTask);
         }
 
-        foreach (var activeTask in activeTasks)
+        foreach (var activeTask in observedModels)
         {
             if (_observedTaskModels.Add(activeTask))
             {
@@ -307,12 +325,14 @@ internal sealed partial class LauncherViewModel
 
     private void OnTaskModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        QueueTaskManagerSurfaceRefresh();
+        var isStateTransition = string.Equals(e.PropertyName, nameof(TaskModel.State), StringComparison.Ordinal);
+        QueueTaskManagerSurfaceRefresh(immediate: isStateTransition);
     }
 
     private void OnTaskChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        QueueTaskManagerSurfaceRefresh();
+        SyncTaskSubscriptions();
+        QueueTaskManagerSurfaceRefresh(immediate: true);
     }
 
     private void QueueTaskManagerSurfaceRefresh(bool immediate = false)
@@ -328,8 +348,10 @@ internal sealed partial class LauncherViewModel
                 return;
             }
 
-            refreshTimer.Stop();
-            refreshTimer.Start();
+            if (!refreshTimer.IsEnabled)
+            {
+                refreshTimer.Start();
+            }
         });
     }
 
@@ -347,38 +369,5 @@ internal sealed partial class LauncherViewModel
             RefreshTaskManagerSurface();
         };
     }
-
-    private void UpdateTaskManagerHeartbeatState()
-    {
-        EnsureTaskManagerHeartbeatTimer();
-        if (_taskManagerRunningCount > 0)
-        {
-            _taskManagerHeartbeatTimer!.Start();
-            return;
-        }
-
-        _taskManagerHeartbeatTimer?.Stop();
-    }
-
-    private void EnsureTaskManagerHeartbeatTimer()
-    {
-        if (_taskManagerHeartbeatTimer is not null)
-        {
-            return;
-        }
-
-        _taskManagerHeartbeatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _taskManagerHeartbeatTimer.Tick += (_, _) =>
-        {
-            if (TaskCenter.Tasks.All(task => task.State != TaskState.Running))
-            {
-                _taskManagerHeartbeatTimer?.Stop();
-                return;
-            }
-
-            RefreshTaskManagerSurface();
-        };
-    }
-
 }
 

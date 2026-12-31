@@ -30,7 +30,8 @@ internal sealed partial class LauncherViewModel
     private string _taskManagerDownloadSpeedText = "0 B/s";
     private string _taskManagerRemainingFilesText = "0";
     private DispatcherTimer? _taskManagerRefreshTimer;
-    private DispatcherTimer? _taskManagerHeartbeatTimer;
+    private bool _taskManagerShouldAutoCloseWhenEmpty;
+    private bool _taskManagerAutoCloseQueued;
     private int _gameLogRecentFileCount;
     private string _gameLogLatestUpdateLabel = string.Empty;
 
