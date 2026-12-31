@@ -565,12 +565,12 @@ public sealed class FrontendAppearanceTest
         {
             using var fixture = new AppearanceFixture();
             var accent = Color.Parse("#245775");
-            Application.Current!.Resources["ColorBrushEntryHoverBackground"] = new SolidColorBrush(accent);
             var command = new ActionCommand(() => { });
             var entry = new JavaRuntimeEntryViewModel("java", "21", "/java", [], true, command, command, command, command);
             fixture.Launcher.JavaRuntimeEntries.Clear();
             fixture.Launcher.JavaRuntimeEntries.Add(entry);
             var view = new SetupJavaRightPaneView { DataContext = fixture.Launcher };
+            view.Resources["ColorBrushEntryHoverBackground"] = new SolidColorBrush(accent);
             var window = new Window { Width = 700, Height = 500, Content = view };
             try
             {
