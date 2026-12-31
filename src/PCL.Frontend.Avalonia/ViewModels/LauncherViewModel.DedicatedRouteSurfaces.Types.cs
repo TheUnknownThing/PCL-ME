@@ -191,15 +191,11 @@ internal sealed class TaskManagerEntryViewModel(
     private TaskState _taskState;
     private string _state = string.Empty;
     private string _summary = string.Empty;
-    private string _activityText = string.Empty;
     private string _progressText = string.Empty;
     private double _progressValue;
     private bool _hasProgress;
     private string _speedText = string.Empty;
     private string _remainingFilesText = string.Empty;
-    private string _progressLabel = string.Empty;
-    private string _speedSummaryText = string.Empty;
-    private string _remainingFilesSummaryText = string.Empty;
     private int _childCount;
     private IReadOnlyList<TaskManagerStageEntryViewModel> _stageEntries = [];
     private bool _hasPrimaryAction;
@@ -211,15 +207,17 @@ internal sealed class TaskManagerEntryViewModel(
 
     public string State => _state;
 
+    public bool ShowStateBadge => TaskState == TaskState.Failed;
+
     public string Summary => _summary;
 
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
-    public bool ShowSummary => HasSummary && !HasStageEntries;
+    public bool ShowSummary => HasSummary && (!HasStageEntries || (TaskState == TaskState.Failed && !StageEntries.Any(stage => stage.HasMessageDetail)));
 
-    public string ActivityText => _activityText;
-
-    public bool HasActivityText => !string.IsNullOrWhiteSpace(ActivityText);
+    public IBrush SummaryForegroundBrush => TaskState == TaskState.Failed
+        ? PclTheme.GetBrush("ColorBrushSemanticErrorForeground", "#D05B5B")
+        : PclTheme.GetBrush("ColorBrushEntrySecondaryIdle", "#7E8FA5");
 
     public string ProgressText => _progressText;
 
@@ -227,15 +225,11 @@ internal sealed class TaskManagerEntryViewModel(
 
     public bool HasProgress => _hasProgress;
 
+    public bool ShowProgressBar => HasProgress && TaskState is TaskState.Waiting or TaskState.Running;
+
     public string SpeedText => _speedText;
 
     public string RemainingFilesText => _remainingFilesText;
-
-    public string ProgressLabel => _progressLabel;
-
-    public string SpeedSummaryText => _speedSummaryText;
-
-    public string RemainingFilesSummaryText => _remainingFilesSummaryText;
 
     public int ChildCount => _childCount;
 
@@ -287,7 +281,6 @@ internal sealed class TaskManagerEntryViewModel(
         TaskState taskState,
         string state,
         string summary,
-        string activityText,
         string progressText,
         double progressValue,
         bool hasProgress,
@@ -295,9 +288,6 @@ internal sealed class TaskManagerEntryViewModel(
         string remainingFilesText,
         int childCount,
         IReadOnlyList<TaskManagerStageEntryViewModel> stageEntries,
-        string progressLabel,
-        string speedSummaryText,
-        string remainingFilesSummaryText,
         bool hasPrimaryAction,
         bool canPause)
     {
@@ -305,6 +295,10 @@ internal sealed class TaskManagerEntryViewModel(
 
         if (SetProperty(ref _taskState, taskState, nameof(TaskState)))
         {
+            RaisePropertyChanged(nameof(ShowStateBadge));
+            RaisePropertyChanged(nameof(ShowProgressBar));
+            RaisePropertyChanged(nameof(ShowSummary));
+            RaisePropertyChanged(nameof(SummaryForegroundBrush));
             RaisePropertyChanged(nameof(StateBadgeBackgroundBrush));
             RaisePropertyChanged(nameof(StateBadgeBorderBrush));
             RaisePropertyChanged(nameof(StateBadgeForegroundBrush));
@@ -318,19 +312,15 @@ internal sealed class TaskManagerEntryViewModel(
             RaisePropertyChanged(nameof(ShowSummary));
         }
 
-        if (SetProperty(ref _activityText, activityText, nameof(ActivityText)))
-        {
-            RaisePropertyChanged(nameof(HasActivityText));
-        }
-
         SetProperty(ref _progressText, progressText, nameof(ProgressText));
         SetProperty(ref _progressValue, Math.Clamp(progressValue, 0d, 1d) * 100d, nameof(ProgressValue));
-        SetProperty(ref _hasProgress, hasProgress, nameof(HasProgress));
+        if (SetProperty(ref _hasProgress, hasProgress, nameof(HasProgress)))
+        {
+            RaisePropertyChanged(nameof(ShowProgressBar));
+        }
+
         SetProperty(ref _speedText, speedText, nameof(SpeedText));
         SetProperty(ref _remainingFilesText, remainingFilesText, nameof(RemainingFilesText));
-        SetProperty(ref _progressLabel, progressLabel, nameof(ProgressLabel));
-        SetProperty(ref _speedSummaryText, speedSummaryText, nameof(SpeedSummaryText));
-        SetProperty(ref _remainingFilesSummaryText, remainingFilesSummaryText, nameof(RemainingFilesSummaryText));
 
         if (SetProperty(ref _childCount, childCount, nameof(ChildCount)))
         {
@@ -353,10 +343,13 @@ internal sealed class TaskManagerEntryViewModel(
 }
 
 internal sealed class TaskManagerStageEntryViewModel(
+    TaskState state,
     string indicator,
     string title,
     string message)
 {
+    public TaskState State { get; } = state;
+
     public string Indicator { get; } = indicator;
 
     public string Title { get; } = title;
@@ -367,16 +360,23 @@ internal sealed class TaskManagerStageEntryViewModel(
 
     public IBrush IndicatorBrush => ResolveIndicatorBrush();
 
-    public double IndicatorFontSize => Indicator.EndsWith('%') ? 12.5 : 16d;
+    public IBrush TitleForegroundBrush => State is TaskState.Waiting or TaskState.Canceled
+        ? PclTheme.GetBrush("ColorBrushEntrySecondaryIdle", "#7E8FA5")
+        : PclTheme.GetBrush("ColorBrush1", "#1E293B");
+
+    public IBrush MessageForegroundBrush => State == TaskState.Failed
+        ? PclTheme.GetBrush("ColorBrushSemanticErrorForeground", "#D05B5B")
+        : PclTheme.GetBrush("ColorBrushEntrySecondaryIdle", "#7E8FA5");
+
+    public double IndicatorFontSize => Indicator.EndsWith('%') ? 12.5 : 15d;
 
     private IBrush ResolveIndicatorBrush()
     {
-        return Indicator switch
+        return State switch
         {
-            "✓" => PclTheme.GetBrush("ColorBrushSemanticSuccessForeground", "#24534E"),
-            "×" => PclTheme.GetBrush("ColorBrushSemanticErrorForeground", "#D05B5B"),
-            "···" => PclTheme.GetBrush("ColorBrushSemanticNeutralForeground", "#7E8FA5"),
-            _ when Indicator.EndsWith('%') => PclTheme.GetBrush("ColorBrushSemanticInfoForeground", "#5B87DA"),
+            TaskState.Success => PclTheme.GetBrush("ColorBrushSemanticSuccessForeground", "#24534E"),
+            TaskState.Failed => PclTheme.GetBrush("ColorBrushSemanticErrorForeground", "#D05B5B"),
+            TaskState.Running when Indicator.EndsWith('%') => PclTheme.GetBrush("ColorBrushSemanticInfoForeground", "#5B87DA"),
             _ => PclTheme.GetBrush("ColorBrushSemanticNeutralForeground", "#7E8FA5")
         };
     }

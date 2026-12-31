@@ -426,7 +426,9 @@ internal sealed partial class LauncherViewModel
                     GetEffectiveMinecraftVersion(isExistingInstance),
                     isExistingInstance ? _instanceInstallBaselineMinecraftVersion : _downloadInstallBaselineMinecraftVersion,
                     StringComparison.Ordinal));
-            var taskTitle = $"{targetInstanceName} {activityTitle}";
+            var taskTitle = isExistingInstance
+                ? $"{targetInstanceName} — {activityTitle}"
+                : targetInstanceName;
 
             TaskCenter.Register(
                 new FrontendInstallTask(

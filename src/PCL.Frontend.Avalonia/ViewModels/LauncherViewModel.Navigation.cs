@@ -740,6 +740,12 @@ internal sealed partial class LauncherViewModel
             ResetCommunityProjectNavigationStack();
         }
 
+        if (_currentRoute.Page == LauncherFrontendPageKey.TaskManager
+            && route.Page != LauncherFrontendPageKey.TaskManager)
+        {
+            _taskManagerShouldAutoCloseWhenEmpty = false;
+        }
+
         var previousRoute = _currentRoute;
         _currentRoute = route;
         ReloadRouteCompositions(previousRoute, route);
